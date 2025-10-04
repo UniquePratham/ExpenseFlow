@@ -8,13 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, Scan } from "lucide-react"
-
-interface SubmitExpenseFormProps {
-  employeeId: string
-  companyId: string
-  companyCurrency: string
-}
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Loader2, Upload, Scan } from "lucide-react"
 
 const EXPENSE_CATEGORIES = [
   { value: "travel", label: "Travel" },
@@ -27,33 +22,53 @@ const EXPENSE_CATEGORIES = [
 ]
 
 const CURRENCIES = [
-  { code: "USD", symbol: "$" },
-  { code: "EUR", symbol: "€" },
-  { code: "GBP", symbol: "£" },
-  { code: "JPY", symbol: "¥" },
-  { code: "CAD", symbol: "C$" },
-  { code: "AUD", symbol: "A$" },
-  { code: "INR", symbol: "₹" },
+  { value: "USD", label: "USD - US Dollar" },
+  { value: "EUR", label: "EUR - Euro" },
+  { value: "GBP", label: "GBP - British Pound" },
+  { value: "JPY", label: "JPY - Japanese Yen" },
+  { value: "CAD", label: "CAD - Canadian Dollar" },
+  { value: "AUD", label: "AUD - Australian Dollar" },
+  { value: "INR", label: "INR - Indian Rupee" },
 ]
 
-export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: SubmitExpenseFormProps) {
+interface SubmitExpenseFormProps {
+  employeeId: string
+  companyId: string
+}
+
+export function SubmitExpenseForm({ employeeId, companyId }: SubmitExpenseFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null)
+
   const [formData, setFormData] = useState({
     description: "",
     amount: "",
-    currencyCode: companyCurrency,
+    currencyCode: "USD",
     category: "",
     expenseDate: new Date().toISOString().split("T")[0],
-    notes: "",
   })
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (file) {
+      // Validate image file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
+      if (!allowedTypes.includes(file.type)) {
+        alert('Please upload only image files (JPG, PNG, GIF, WebP)')
+        e.target.value = '' // Clear the input
+        return
+      }
+
+      // Validate file size (5MB max)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image file too large. Maximum size is 5MB.')
+        e.target.value = '' // Clear the input
+        return
+      }
+
       setReceiptFile(file)
       const reader = new FileReader()
       reader.onloadend = () => {
@@ -85,17 +100,16 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
 
       const data = await response.json()
 
-      // Auto-fill form with scanned data
+      // Update form data with scanned information
       setFormData((prev) => ({
         ...prev,
         description: data.description || prev.description,
         amount: data.amount || prev.amount,
-        expenseDate: data.date || prev.expenseDate,
         category: data.category || prev.category,
       }))
     } catch (error) {
       console.error("Error scanning receipt:", error)
-      alert("Failed to scan receipt. Please fill in the details manually.")
+      alert("Failed to scan receipt. Please fill the form manually.")
     } finally {
       setScanning(false)
     }
@@ -106,7 +120,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
     setLoading(true)
 
     try {
-      // Upload receipt first if exists
+      // Upload receipt if provided
       let receiptUrl = null
       if (receiptFile) {
         const uploadFormData = new FormData()
@@ -118,11 +132,13 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         })
 
         if (!uploadResponse.ok) {
-          throw new Error("Failed to upload receipt")
+          const uploadError = await uploadResponse.json()
+          throw new Error(uploadError.error || "Failed to upload receipt image")
         }
 
         const uploadData = await uploadResponse.json()
         receiptUrl = uploadData.url
+        console.log("Receipt uploaded successfully:", uploadData.filename)
       }
 
       // Create expense
@@ -158,50 +174,18 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Receipt Upload */}
-      <div className="space-y-2">
-        <Label htmlFor="receipt">Receipt (Optional)</Label>
-        <div className="flex gap-2">
-          <Input id="receipt" type="file" accept="image/*" onChange={handleFileChange} className="flex-1" />
-          {receiptFile && (
-            <Button type="button" variant="outline" onClick={handleScanReceipt} disabled={scanning}>
-              {scanning ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Scanning...
-                </>
-              ) : (
-                <>
-                  <Scan className="mr-2 h-4 w-4" />
-                  Scan
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-        {receiptPreview && (
-          <div className="mt-2">
-            <img
-              src={receiptPreview || "/placeholder.svg"}
-              alt="Receipt preview"
-              className="rounded-lg border max-h-48 object-contain"
-            />
-          </div>
-        )}
-      </div>
-
       <div className="space-y-2">
         <Label htmlFor="description">Description</Label>
-        <Input
+        <Textarea
           id="description"
-          placeholder="e.g., Client dinner at Restaurant XYZ"
+          placeholder="Enter expense description..."
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           required
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="amount">Amount</Label>
           <Input
@@ -217,17 +201,14 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
 
         <div className="space-y-2">
           <Label htmlFor="currency">Currency</Label>
-          <Select
-            value={formData.currencyCode}
-            onValueChange={(value) => setFormData({ ...formData, currencyCode: value })}
-          >
+          <Select value={formData.currencyCode} onValueChange={(value) => setFormData({ ...formData, currencyCode: value })}>
             <SelectTrigger id="currency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {CURRENCIES.map((currency) => (
-                <SelectItem key={currency.code} value={currency.code}>
-                  {currency.code} ({currency.symbol})
+                <SelectItem key={currency.value} value={currency.value}>
+                  {currency.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -235,49 +216,94 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         </div>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="category">Category</Label>
-        <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
-          <SelectTrigger id="category">
-            <SelectValue placeholder="Select a category" />
-          </SelectTrigger>
-          <SelectContent>
-            {EXPENSE_CATEGORIES.map((category) => (
-              <SelectItem key={category.value} value={category.value}>
-                {category.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="category">Category</Label>
+          <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
+            <SelectTrigger id="category">
+              <SelectValue placeholder="Select category" />
+            </SelectTrigger>
+            <SelectContent>
+              {EXPENSE_CATEGORIES.map((category) => (
+                <SelectItem key={category.value} value={category.value}>
+                  {category.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="date">Expense Date</Label>
+          <Input
+            id="date"
+            type="date"
+            value={formData.expenseDate}
+            onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
+            required
+          />
+        </div>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="date">Expense Date</Label>
-        <Input
-          id="date"
-          type="date"
-          value={formData.expenseDate}
-          onChange={(e) => setFormData({ ...formData, expenseDate: e.target.value })}
-          required
-        />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Upload className="h-5 w-5" />
+            Receipt Upload
+          </CardTitle>
+          <CardDescription>
+            Upload an image of your receipt (JPG, PNG, GIF, WebP - Max 5MB)
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="receipt">Receipt Image</Label>
+            <Input
+              id="receipt"
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="notes">Notes (Optional)</Label>
-        <Textarea
-          id="notes"
-          placeholder="Add any additional details..."
-          value={formData.notes}
-          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-          rows={3}
-        />
-      </div>
+          {receiptPreview && (
+            <div className="space-y-2">
+              <Label>Preview</Label>
+              <div className="flex gap-4">
+                <img
+                  src={receiptPreview}
+                  alt="Receipt preview"
+                  className="w-32 h-32 object-cover rounded-lg border"
+                />
+                <div className="flex-1">
+                  <Button type="button" variant="outline" onClick={handleScanReceipt} disabled={scanning}>
+                    {scanning ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Scanning...
+                      </>
+                    ) : (
+                      <>
+                        <Scan className="mr-2 h-4 w-4" />
+                        Scan Receipt
+                      </>
+                    )}
+                  </Button>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Click to automatically extract information from the receipt
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Submitting...
+            Submitting Expense...
           </>
         ) : (
           "Submit Expense"
