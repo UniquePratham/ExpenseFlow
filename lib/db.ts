@@ -221,20 +221,19 @@ export async function createExpense(data: {
   amount: string
   currency_code: string
   amount_in_company_currency: string
-  category: string
+  category_id: string
   expense_date: string
   receipt_url?: string | null
-  notes?: string | null
 }) {
   const result = await sql`
     INSERT INTO expenses (
       company_id, employee_id, description, amount, currency_code,
-      amount_in_company_currency, category, expense_date, receipt_url, notes
+      amount_in_company_currency, category_id, expense_date, receipt_url
     )
     VALUES (
       ${data.company_id}, ${data.employee_id}, ${data.description}, ${data.amount},
-      ${data.currency_code}, ${data.amount_in_company_currency}, ${data.category},
-      ${data.expense_date}, ${data.receipt_url || null}, ${data.notes || null}
+      ${data.currency_code}, ${data.amount_in_company_currency}, ${data.category_id},
+      ${data.expense_date}, ${data.receipt_url || null}
     )
     RETURNING *
   `
@@ -384,16 +383,16 @@ export async function getPendingApprovalsForUser(userId: string) {
         e.amount,
         e.currency_code,
         e.amount_in_company_currency,
-        e.category,
+        ec.name as category,
         e.expense_date,
         e.receipt_url,
-        e.notes,
         e.created_at,
         u.name as employee_name,
         u.email as employee_email
       FROM approval_requests ar
       JOIN expenses e ON ar.expense_id = e.id
       JOIN users u ON e.employee_id = u.id
+      LEFT JOIN expense_categories ec ON e.category_id = ec.id
       WHERE ar.approver_id = ${userId} 
       AND ar.status = 'pending'
       AND e.status = 'pending'
@@ -470,4 +469,14 @@ export async function getUserById(userId: string) {
     SELECT * FROM users WHERE id = ${userId} LIMIT 1
   `
   return result[0] || null
+}
+
+// Helper function to get expense categories by company
+export async function getExpenseCategoriesByCompany(companyId: string) {
+  const result = await sql`
+    SELECT * FROM expense_categories 
+    WHERE company_id = ${companyId} AND is_active = true
+    ORDER BY name ASC
+  `
+  return result
 }

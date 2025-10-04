@@ -22,7 +22,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("[v0] Error deleting approval rule:", error)
+    console.error("Error deleting approval rule:", error)
     return NextResponse.json({ error: "Failed to delete approval rule" }, { status: 500 })
   }
 }

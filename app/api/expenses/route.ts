@@ -63,10 +63,9 @@ export async function POST(request: NextRequest) {
       amount: amount.toString(),
       currency_code: currencyCode,
       amount_in_company_currency: amountInCompanyCurrency.toString(),
-      category,
+      category_id: category,
       expense_date: expenseDate,
       receipt_url: receiptUrl,
-      notes,
     })
 
     const { requiresManager, requiresAdmin } = await determineApprovers(companyId, amountInCompanyCurrency, category)
@@ -105,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, expense })
   } catch (error) {
-    console.error("[v0] Error creating expense:", error)
+    console.error("Error creating expense:", error)
     return NextResponse.json({ error: "Failed to create expense" }, { status: 500 })
   }
 }

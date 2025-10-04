@@ -51,7 +51,7 @@ export function TeamMembersList({ members, currentUserId }: TeamMembersListProps
 
       router.refresh()
     } catch (error) {
-      console.error("[v0] Error deleting user:", error)
+      console.error("Error deleting user:", error)
       alert("Failed to delete user. Please try again.")
     } finally {
       setLoading(null)

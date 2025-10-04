@@ -94,7 +94,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         category: data.category || prev.category,
       }))
     } catch (error) {
-      console.error("[v0] Error scanning receipt:", error)
+      console.error("Error scanning receipt:", error)
       alert("Failed to scan receipt. Please fill in the details manually.")
     } finally {
       setScanning(false)
@@ -137,7 +137,6 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
           currencyCode: formData.currencyCode,
           category: formData.category,
           expenseDate: formData.expenseDate,
-          notes: formData.notes,
           receiptUrl,
         }),
       })
@@ -150,7 +149,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
       router.push("/dashboard/expenses")
       router.refresh()
     } catch (error: any) {
-      console.error("[v0] Error submitting expense:", error)
+      console.error("Error submitting expense:", error)
       alert(error.message || "Failed to submit expense. Please try again.")
     } finally {
       setLoading(false)

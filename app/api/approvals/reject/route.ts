@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("[v0] Error rejecting expense:", error)
+    console.error("Error rejecting expense:", error)
     return NextResponse.json({ error: "Failed to reject expense" }, { status: 500 })
   }
 }

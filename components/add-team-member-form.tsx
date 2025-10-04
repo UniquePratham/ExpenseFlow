@@ -28,7 +28,7 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
     name: "",
     email: "",
     role: "employee",
-    managerId: null,
+    managerId: "",
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,7 +56,7 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
       router.push("/dashboard/team")
       router.refresh()
     } catch (error: any) {
-      console.error("[v0] Error creating user:", error)
+      console.error("Error creating user:", error)
       alert(error.message || "Failed to create user. Please try again.")
     } finally {
       setLoading(false)
@@ -104,12 +104,12 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
       {formData.role === "employee" && managers.length > 0 && (
         <div className="space-y-2">
           <Label htmlFor="manager">Manager (Optional)</Label>
-          <Select value={formData.managerId} onValueChange={(value) => setFormData({ ...formData, managerId: value })}>
+          <Select value={formData.managerId || ""} onValueChange={(value) => setFormData({ ...formData, managerId: value || "" })}>
             <SelectTrigger id="manager">
               <SelectValue placeholder="Select a manager" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={null}>No Manager</SelectItem>
+              <SelectItem value="">No Manager</SelectItem>
               {managers.map((manager) => (
                 <SelectItem key={manager.id} value={manager.id}>
                   {manager.name} ({manager.email})

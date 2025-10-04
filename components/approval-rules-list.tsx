@@ -52,7 +52,7 @@ export function ApprovalRulesList({ rules }: ApprovalRulesListProps) {
 
       router.refresh()
     } catch (error) {
-      console.error("[v0] Error deleting rule:", error)
+      console.error("Error deleting rule:", error)
       alert("Failed to delete rule. Please try again.")
     } finally {
       setLoading(null)

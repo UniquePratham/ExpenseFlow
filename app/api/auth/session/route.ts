@@ -34,7 +34,7 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("[v0] Session error:", error)
+    console.error("Session error:", error)
     return NextResponse.json({ user: null })
   }
 }

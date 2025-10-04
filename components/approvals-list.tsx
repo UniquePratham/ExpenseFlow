@@ -68,7 +68,7 @@ export function ApprovalsList({ approvals, currencyCode }: ApprovalsListProps) {
 
       router.refresh()
     } catch (error) {
-      console.error("[v0] Error approving expense:", error)
+      console.error("Error approving expense:", error)
       alert("Failed to approve expense. Please try again.")
     } finally {
       setLoading(false)
@@ -104,7 +104,7 @@ export function ApprovalsList({ approvals, currencyCode }: ApprovalsListProps) {
       setSelectedApproval(null)
       router.refresh()
     } catch (error) {
-      console.error("[v0] Error rejecting expense:", error)
+      console.error("Error rejecting expense:", error)
       alert("Failed to reject expense. Please try again.")
     } finally {
       setLoading(false)

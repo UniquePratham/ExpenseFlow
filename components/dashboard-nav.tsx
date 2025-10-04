@@ -86,8 +86,8 @@ export function DashboardNav({ user }: DashboardNavProps) {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-background border-b">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-lg">E</span>
+            <div className="h-8 w-8 rounded-lg overflow-hidden">
+              <img src="/logo.png" alt="ExpenseFlow Logo" className="h-full w-full object-contain" />
             </div>
             <span className="font-bold text-xl">ExpenseFlow</span>
           </div>
@@ -111,8 +111,8 @@ export function DashboardNav({ user }: DashboardNavProps) {
           {/* Logo */}
           <div className="p-6 border-b">
             <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg">E</span>
+              <div className="h-8 w-8 rounded-lg overflow-hidden">
+                <img src="/logo.png" alt="ExpenseFlow Logo" className="h-full w-full object-contain" />
               </div>
               <span className="font-bold text-xl">ExpenseFlow</span>
             </Link>

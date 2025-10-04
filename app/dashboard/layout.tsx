@@ -12,7 +12,7 @@ export default async function DashboardLayout({
   const user = await getSession()
 
   if (!user) {
-    redirect("/auth/signin")
+    redirect("/")
   }
 
   const dbUser = await getUserByEmail(user.email)

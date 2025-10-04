@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(extractedData)
   } catch (error) {
-    console.error("[v0] Error scanning receipt:", error)
+    console.error("Error scanning receipt:", error)
     return NextResponse.json({ error: "Failed to scan receipt" }, { status: 500 })
   }
 }

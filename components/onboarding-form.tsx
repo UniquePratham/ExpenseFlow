@@ -52,7 +52,7 @@ export function OnboardingForm({ user }: { user: any }) {
         setLoadingCountries(false)
       })
       .catch((error) => {
-        console.error("[v0] Error fetching countries:", error)
+        console.error("Error fetching countries:", error)
         setLoadingCountries(false)
       })
   }, [])
@@ -81,7 +81,7 @@ export function OnboardingForm({ user }: { user: any }) {
       router.push("/dashboard")
       router.refresh()
     } catch (error) {
-      console.error("[v0] Error creating company:", error)
+      console.error("Error creating company:", error)
       alert("Failed to create company. Please try again.")
     } finally {
       setLoading(false)

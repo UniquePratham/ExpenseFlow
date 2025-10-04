@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, company, user: updatedUser })
   } catch (error) {
-    console.error("[v0] Error in onboarding:", error)
+    console.error("Error in onboarding:", error)
     return NextResponse.json({ error: "Failed to create company" }, { status: 500 })
   }
 }

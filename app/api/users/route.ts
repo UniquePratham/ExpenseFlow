@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, user: newUser })
   } catch (error) {
-    console.error("[v0] Error creating user:", error)
+    console.error("Error creating user:", error)
     return NextResponse.json({ error: "Failed to create user" }, { status: 500 })
   }
 }

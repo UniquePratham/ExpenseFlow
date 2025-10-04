@@ -3,6 +3,12 @@ import { put } from "@vercel/blob"
 
 export async function POST(request: NextRequest) {
   try {
+    // Check if BLOB_READ_WRITE_TOKEN is available
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      console.error("BLOB_READ_WRITE_TOKEN is not configured")
+      return NextResponse.json({ error: "File upload not configured" }, { status: 500 })
+    }
+
     const formData = await request.formData()
     const file = formData.get("file") as File
 
@@ -17,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: blob.url })
   } catch (error) {
-    console.error("[v0] Error uploading file:", error)
+    console.error("Error uploading file:", error)
     return NextResponse.json({ error: "Failed to upload file" }, { status: 500 })
   }
 }

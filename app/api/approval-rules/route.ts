@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, rule })
   } catch (error) {
-    console.error("[v0] Error creating approval rule:", error)
+    console.error("Error creating approval rule:", error)
     return NextResponse.json({ error: "Failed to create approval rule" }, { status: 500 })
   }
 }

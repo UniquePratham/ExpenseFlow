@@ -66,7 +66,7 @@ export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
       router.push("/dashboard/settings")
       router.refresh()
     } catch (error: any) {
-      console.error("[v0] Error creating rule:", error)
+      console.error("Error creating rule:", error)
       alert(error.message || "Failed to create rule. Please try again.")
     } finally {
       setLoading(false)

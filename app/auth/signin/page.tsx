@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { getSession } from '@/lib/auth'
 import Link from "next/link"
 import { SigninForm } from "@/components/signin-form"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 export default async function SignInPage() {
   const user = await getSession()
@@ -11,12 +12,23 @@ export default async function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-muted/30 px-4">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-muted/10 px-4 relative overflow-hidden">
+      {/* Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-10 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-10 right-10 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
+      </div>
+
+      <div className="w-full max-w-md relative z-10">
+        {/* Theme Toggle in top right */}
+        <div className="absolute top-0 right-0 -mt-4">
+          <ThemeToggle />
+        </div>
+
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-xl">E</span>
+          <Link href="/" className="inline-flex items-center gap-2 mb-6 hover:opacity-80 transition-opacity">
+            <div className="h-10 w-10 rounded-lg overflow-hidden">
+              <img src="/logo.png" alt="ExpenseFlow Logo" className="h-full w-full object-contain" />
             </div>
             <span className="font-bold text-2xl">ExpenseFlow</span>
           </Link>
@@ -24,7 +36,7 @@ export default async function SignInPage() {
           <p className="text-muted-foreground">Sign in to your account to continue</p>
         </div>
 
-        <div className="bg-card border rounded-lg p-8 shadow-sm">
+        <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-8 shadow-xl">
           <SigninForm />
 
           <div className="mt-6 text-center text-sm">
