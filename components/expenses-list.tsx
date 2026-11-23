@@ -77,7 +77,7 @@ export function ExpensesList({ expenses, currencyCode }: ExpensesListProps) {
                 <TableRow key={expense.id}>
                   <TableCell>{format(new Date(expense.expense_date), "MMM dd, yyyy")}</TableCell>
                   <TableCell className="font-medium">{expense.description}</TableCell>
-                  <TableCell className="capitalize">{expense.category.replace("_", " ")}</TableCell>
+                  <TableCell className="capitalize">{(expense.category || "uncategorised").replace(/_/g, " ")}</TableCell>
                   <TableCell>
                     {expense.currency_code} {Number.parseFloat(expense.amount).toFixed(2)}
                     {expense.currency_code !== currencyCode && (
@@ -112,7 +112,7 @@ export function ExpensesList({ expenses, currencyCode }: ExpensesListProps) {
                               </div>
                               <div>
                                 <p className="text-sm text-muted-foreground">Category</p>
-                                <p className="font-medium capitalize">{selectedExpense.category.replace("_", " ")}</p>
+                                <p className="font-medium capitalize">{(selectedExpense.category || "uncategorised").replace(/_/g, " ")}</p>
                               </div>
                               <div>
                                 <p className="text-sm text-muted-foreground">Amount</p>

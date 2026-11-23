@@ -206,9 +206,11 @@ export async function updateUser(
 // Helper function to get expenses by employee
 export async function getExpensesByEmployee(employeeId: string) {
   const expenses = await sql`
-    SELECT * FROM expenses 
-    WHERE employee_id = ${employeeId}
-    ORDER BY created_at DESC
+    SELECT e.*, c.name AS category
+    FROM expenses e
+    LEFT JOIN expense_categories c ON c.id = e.category_id
+    WHERE e.employee_id = ${employeeId}
+    ORDER BY e.created_at DESC
   `
   return expenses
 }
@@ -217,6 +219,7 @@ export async function getExpensesByEmployee(employeeId: string) {
 export async function createExpense(data: {
   company_id: string
   employee_id: string
+  title?: string
   description: string
   amount: string
   currency_code: string
@@ -225,13 +228,20 @@ export async function createExpense(data: {
   expense_date: string
   receipt_url?: string | null
 }) {
+  // `title` is NOT NULL in the schema. The submit form only collects a
+  // description, so derive a short title from it when none is supplied.
+  const title =
+    (data.title && data.title.trim()) ||
+    data.description.trim().split(/[.\n]/)[0].slice(0, 120) ||
+    "Expense claim"
+
   const result = await sql`
     INSERT INTO expenses (
-      company_id, employee_id, description, amount, currency_code,
+      company_id, employee_id, title, description, amount, currency_code,
       amount_in_company_currency, category_id, expense_date, receipt_url
     )
     VALUES (
-      ${data.company_id}, ${data.employee_id}, ${data.description}, ${data.amount},
+      ${data.company_id}, ${data.employee_id}, ${title}, ${data.description}, ${data.amount},
       ${data.currency_code}, ${data.amount_in_company_currency}, ${data.category_id},
       ${data.expense_date}, ${data.receipt_url || null}
     )

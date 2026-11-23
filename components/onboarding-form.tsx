@@ -10,13 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2 } from "lucide-react"
+import { COUNTRIES, type Country } from "@/lib/countries"
 
-interface Country {
-  name: string
-  code: string
-  currency: string
-  currencyCode: string
-}
 
 export function OnboardingForm({ user }: { user: any }) {
   const router = useRouter()
@@ -30,31 +25,12 @@ export function OnboardingForm({ user }: { user: any }) {
   })
 
   useEffect(() => {
-    // Fetch countries and currencies
-    fetch("https://restcountries.com/v3.1/all?fields=name,currencies,cca2")
-      .then((res) => res.json())
-      .then((data) => {
-        const countryList: Country[] = data
-          .map((country: any) => {
-            const currencyCode = Object.keys(country.currencies || {})[0]
-            const currency = country.currencies?.[currencyCode]
-            return {
-              name: country.name.common,
-              code: country.cca2,
-              currency: currency?.name || "",
-              currencyCode: currencyCode || "",
-            }
-          })
-          .filter((c: Country) => c.currencyCode)
-          .sort((a: Country, b: Country) => a.name.localeCompare(b.name))
-
-        setCountries(countryList)
-        setLoadingCountries(false)
-      })
-      .catch((error) => {
-        console.error("Error fetching countries:", error)
-        setLoadingCountries(false)
-      })
+    // Countries come from a local list. The previous implementation fetched
+    // restcountries.com/v3.1, which is deprecated and now returns
+    // `{ success: false }` — leaving the dropdown empty and the setup button
+    // permanently disabled.
+    setCountries(COUNTRIES)
+    setLoadingCountries(false)
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {

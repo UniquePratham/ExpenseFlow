@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { sql } from "@vercel/postgres" // Import sql to use in the query
+import { sql } from "@/lib/db"
 import { getSession } from '@/lib/auth'
 import {
   getUserByEmail,
@@ -29,6 +29,42 @@ function convertCurrency(amount: number, fromCurrency: string, toCurrency: strin
   return amountInUSD * EXCHANGE_RATES[toCurrency]
 }
 
+
+// The form sends a category slug; the database stores a UUID. Map the slug to
+// the company's category row, creating it if the company predates the seed.
+const CATEGORY_NAMES: Record<string, string> = {
+  travel: "Travel",
+  meals: "Meals & Entertainment",
+  office_supplies: "Office Supplies",
+  software: "Software & Subscriptions",
+  equipment: "Equipment",
+  training: "Training & Education",
+  other: "Other",
+}
+
+async function resolveCategoryId(companyId: string, slug: string): Promise<string> {
+  // Already a UUID? Use it as-is.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slug)) {
+    return slug
+  }
+
+  const name = CATEGORY_NAMES[slug] || "Other"
+
+  const existing = await sql`
+    SELECT id FROM expense_categories
+    WHERE company_id = ${companyId} AND name = ${name}
+    LIMIT 1
+  `
+  if (existing.length > 0) return existing[0].id
+
+  const created = await sql`
+    INSERT INTO expense_categories (company_id, name)
+    VALUES (${companyId}, ${name})
+    ON CONFLICT (company_id, name) DO UPDATE SET name = EXCLUDED.name
+    RETURNING id
+  `
+  return created[0].id
+}
 export async function POST(request: NextRequest) {
   try {
     const user = await getSession()
@@ -55,6 +91,11 @@ export async function POST(request: NextRequest) {
     const company = await getCompanyById(companyId)
     const amountInCompanyCurrency = convertCurrency(amount, currencyCode, company.currency_code)
 
+    // The form sends a category slug ("travel"); the database stores a
+    // category UUID. Resolve the slug to the company's category row,
+    // creating it if the company predates the default seed.
+    const categoryId = await resolveCategoryId(companyId, category)
+
     // Create expense
     const expense = await createExpense({
       company_id: companyId,
@@ -63,12 +104,12 @@ export async function POST(request: NextRequest) {
       amount: amount.toString(),
       currency_code: currencyCode,
       amount_in_company_currency: amountInCompanyCurrency.toString(),
-      category_id: category,
+      category_id: categoryId,
       expense_date: expenseDate,
       receipt_url: receiptUrl,
     })
 
-    const { requiresManager, requiresAdmin } = await determineApprovers(companyId, amountInCompanyCurrency, category)
+    const { requiresManager, requiresAdmin } = await determineApprovers(companyId, amountInCompanyCurrency, categoryId)
 
     const employee = await getUserById(employeeId)
     let level = 1
@@ -91,11 +132,11 @@ export async function POST(request: NextRequest) {
         WHERE company_id = ${companyId} AND role = 'admin' AND is_active = true
         LIMIT 1
       `
-      if (admins.rows.length > 0) {
-        // Use admins.rows.length instead of admins.length
+      if (admins.length > 0) {
+        // neon returns rows directly, not wrapped in .rows
         await createApprovalRequest({
           expense_id: expense.id,
-          approver_id: admins.rows[0].id, // Use admins.rows[0].id instead of admins[0].id
+          approver_id: admins[0].id,
           approver_role: "admin",
           level: level++,
         })
@@ -105,6 +146,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, expense })
   } catch (error) {
     console.error("Error creating expense:", error)
-    return NextResponse.json({ error: "Failed to create expense" }, { status: 500 })
+    const message = error instanceof Error ? error.message : "Unknown error"
+    return NextResponse.json({ error: `Failed to create expense: ${message}` }, { status: 500 })
   }
 }
