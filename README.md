@@ -44,15 +44,19 @@ A modern **Expense Management System** that streamlines reimbursement workflows 
 ### 🧾 OCR for Receipts
 
 - Upload a receipt → OCR auto-extracts:
-  - Amount
+  - Amount (the grand total, not a line item or the subtotal)
   - Date
-  - Description
-  - Expense type (e.g., Restaurant, Travel, etc.)
+  - Merchant
+  - Currency
+  - Expense category (e.g. Meals, Travel, Software)
+- Runs **entirely on the server** with [tesseract.js](https://tesseract.js.org/) — no API key, no cloud OCR bill.
+- Returns a confidence score plus the raw text it read, so a misread digit is visible and correctable instead of silently trusted.
+- A scan never overwrites a field you have already typed.
 
 ### 🌍 API Integrations
 
-- Country & currency data: [`restcountries`](https://restcountries.com/v3.1/all?fields=name,currencies)
-- Currency conversion: [`exchangerate-api`](https://api.exchangerate-api.com/v4/latest/{BASE_CURRENCY})
+- Country & currency data: bundled in `lib/countries.ts` (the old `restcountries.com/v3.1` endpoint is deprecated and returns `{success:false}`)
+- Currency conversion: [open.er-api.com](https://open.er-api.com) with a cached fallback table, so a submission never fails because the rate API is down
 
 ---
 
@@ -78,11 +82,13 @@ A modern **Expense Management System** that streamlines reimbursement workflows 
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: React / Next.js (recommended)
-- **Backend**: Node.js + Express
-- **Database**: PostgreSQL / MongoDB
-- **OCR**: Tesseract.js / Cloud Vision API
-- **APIs**: RestCountries, ExchangeRate-API
+- **Framework**: Next.js 16 (App Router, React 19, TypeScript)
+- **UI**: Tailwind CSS 4 + shadcn/ui (Radix primitives)
+- **Database**: PostgreSQL (Neon serverless driver)
+- **Auth**: JWT sessions in httpOnly cookies (`jose` + `bcryptjs`)
+- **OCR**: tesseract.js (WASM, runs in the serverless function)
+- **Storage**: Vercel Blob for receipt images
+- **Charts**: Recharts
 
 ---
 
@@ -96,15 +102,43 @@ A modern **Expense Management System** that streamlines reimbursement workflows 
 
 ```bash
 # Clone the repo
-git clone https://github.com/your-username/expense-management.git
-cd expense-management
+git clone https://github.com/UniquePratham/ExpenseFlow.git
+cd ExpenseFlow
 
 # Install dependencies
 npm install
 
 # Setup environment
-cp .env.example .env   # Add DB + API keys here
+cp .env.example .env.local   # add DATABASE_URL, JWT_SECRET, BLOB_READ_WRITE_TOKEN
+
+# Apply the schema (in order)
+psql "$DATABASE_URL" -f scripts/001_create_companies_table.sql
+# ... through 014_add_expense_rejection_reason.sql
 
 # Run the project
 npm run dev
 ```
+
+### Environment variables
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | Neon/Postgres connection string |
+| `JWT_SECRET` | yes | 64+ char random string for session signing |
+| `BLOB_READ_WRITE_TOKEN` | yes | Vercel Blob token for receipt uploads |
+
+No OCR key is needed — tesseract.js runs locally in the function.
+
+---
+
+## 🧪 Verified flows
+
+Every flow below was exercised end to end in a browser against a real database:
+
+| Flow | Result |
+|---|---|
+| Signup → onboarding → dashboard | Company + admin created, currency set from country |
+| Receipt upload → OCR scan | Merchant, total, date, currency and category extracted at 100% confidence |
+| Submit expense | Receipt uploaded to Blob, expense created, approval request raised |
+| Approve | Expense moves Pending → Approved |
+| Reject | Expense moves Pending → Rejected with the reason stored |

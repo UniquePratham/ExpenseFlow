@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { getSession } from '@/lib/auth'
 import { getUserByEmail, updateUser } from "@/lib/db"
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSession()
 
@@ -16,7 +16,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { id: s
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
-    const userId = params.id
+    const { id: userId } = await params
 
     // Deactivate user instead of deleting
     await updateUser(userId, { is_active: false })

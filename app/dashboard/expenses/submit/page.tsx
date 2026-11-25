@@ -45,8 +45,7 @@ export default async function SubmitExpensePage() {
             employeeId={dbUser.id}
             companyId={dbUser.company_id}
             companyCurrency={company.currency_code}
-          />
-        </CardContent>
+          />        </CardContent>
       </Card>
     </div>
   )

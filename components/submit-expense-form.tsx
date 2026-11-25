@@ -29,24 +29,72 @@ const CURRENCIES = [
   { value: "CAD", label: "CAD - Canadian Dollar" },
   { value: "AUD", label: "AUD - Australian Dollar" },
   { value: "INR", label: "INR - Indian Rupee" },
+  { value: "AED", label: "AED - UAE Dirham" },
+  { value: "SGD", label: "SGD - Singapore Dollar" },
+  { value: "CHF", label: "CHF - Swiss Franc" },
+  { value: "CNY", label: "CNY - Chinese Yuan" },
+  { value: "BRL", label: "BRL - Brazilian Real" },
+  { value: "ZAR", label: "ZAR - South African Rand" },
+  { value: "NZD", label: "NZD - New Zealand Dollar" },
+  { value: "SEK", label: "SEK - Swedish Krona" },
+  { value: "NOK", label: "NOK - Norwegian Krone" },
+  { value: "DKK", label: "DKK - Danish Krone" },
+  { value: "PLN", label: "PLN - Polish Zloty" },
+  { value: "TRY", label: "TRY - Turkish Lira" },
+  { value: "MXN", label: "MXN - Mexican Peso" },
+  { value: "PHP", label: "PHP - Philippine Peso" },
+  { value: "IDR", label: "IDR - Indonesian Rupiah" },
+  { value: "MYR", label: "MYR - Malaysian Ringgit" },
+  { value: "THB", label: "THB - Thai Baht" },
+  { value: "VND", label: "VND - Vietnamese Dong" },
+  { value: "PKR", label: "PKR - Pakistani Rupee" },
+  { value: "BDT", label: "BDT - Bangladeshi Taka" },
+  { value: "LKR", label: "LKR - Sri Lankan Rupee" },
+  { value: "NGN", label: "NGN - Nigerian Naira" },
+  { value: "KES", label: "KES - Kenyan Shilling" },
+  { value: "EGP", label: "EGP - Egyptian Pound" },
+  { value: "SAR", label: "SAR - Saudi Riyal" },
+  { value: "ILS", label: "ILS - Israeli Shekel" },
+  { value: "KRW", label: "KRW - South Korean Won" },
+  { value: "TWD", label: "TWD - New Taiwan Dollar" },
+  { value: "HKD", label: "HKD - Hong Kong Dollar" },
+  { value: "RUB", label: "RUB - Russian Ruble" },
+  { value: "UAH", label: "UAH - Ukrainian Hryvnia" },
+  { value: "RON", label: "RON - Romanian Leu" },
+  { value: "CZK", label: "CZK - Czech Koruna" },
+  { value: "HUF", label: "HUF - Hungarian Forint" },
+  { value: "ARS", label: "ARS - Argentine Peso" },
+  { value: "CLP", label: "CLP - Chilean Peso" },
+  { value: "COP", label: "COP - Colombian Peso" },
+  { value: "PEN", label: "PEN - Peruvian Sol" },
 ]
 
 interface SubmitExpenseFormProps {
   employeeId: string
   companyId: string
+  // The company's base currency, so the form defaults to the currency the
+  // expense will actually be reported in.
+  companyCurrency?: string
 }
 
-export function SubmitExpenseForm({ employeeId, companyId }: SubmitExpenseFormProps) {
+export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: SubmitExpenseFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null)
+  const [scanResult, setScanResult] = useState<{
+    confidence: number
+    rawText: string
+    merchant: string | null
+    currency: string | null
+  } | null>(null)
+  const [scanError, setScanError] = useState<string | null>(null)
 
   const [formData, setFormData] = useState({
     description: "",
     amount: "",
-    currencyCode: "USD",
+    currencyCode: companyCurrency || "USD",
     category: "",
     expenseDate: new Date().toISOString().split("T")[0],
   })
@@ -85,6 +133,8 @@ export function SubmitExpenseForm({ employeeId, companyId }: SubmitExpenseFormPr
     }
 
     setScanning(true)
+    setScanError(null)
+    setScanResult(null)
     try {
       const formData = new FormData()
       formData.append("receipt", receiptFile)
@@ -94,22 +144,34 @@ export function SubmitExpenseForm({ employeeId, companyId }: SubmitExpenseFormPr
         body: formData,
       })
 
-      if (!response.ok) {
-        throw new Error("Failed to scan receipt")
-      }
-
       const data = await response.json()
 
-      // Update form data with scanned information
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to scan receipt")
+      }
+
+      // Only overwrite a field the user has not already typed into, so a scan
+      // never silently discards their input.
       setFormData((prev) => ({
         ...prev,
-        description: data.description || prev.description,
-        amount: data.amount || prev.amount,
-        category: data.category || prev.category,
+        description: prev.description || data.description || prev.description,
+        amount: prev.amount || (data.amount != null ? String(data.amount) : prev.amount),
+        category: prev.category || data.category || prev.category,
+        currencyCode: data.currency && CURRENCIES.some((c) => c.value === data.currency)
+          ? data.currency
+          : prev.currencyCode,
+        expenseDate: data.date || prev.expenseDate,
       }))
-    } catch (error) {
+
+      setScanResult({
+        confidence: data.confidence ?? 0,
+        rawText: data.rawText || "",
+        merchant: data.merchant ?? null,
+        currency: data.currency ?? null,
+      })
+    } catch (error: any) {
       console.error("Error scanning receipt:", error)
-      alert("Failed to scan receipt. Please fill the form manually.")
+      setScanError(error.message || "Failed to scan receipt. Please fill the form manually.")
     } finally {
       setScanning(false)
     }
@@ -290,10 +352,40 @@ export function SubmitExpenseForm({ employeeId, companyId }: SubmitExpenseFormPr
                     )}
                   </Button>
                   <p className="text-sm text-muted-foreground mt-2">
-                    Click to automatically extract information from the receipt
+                    Reads the receipt on the server and fills in the fields below.
                   </p>
                 </div>
               </div>
+            </div>
+          )}
+
+          {scanError && (
+            <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+              {scanError}
+            </div>
+          )}
+
+          {scanResult && (
+            <div className="rounded-lg border bg-muted/40 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium">
+                  Scanned with {scanResult.confidence}% confidence
+                </p>
+                <span className="text-xs text-muted-foreground">
+                  {scanResult.merchant ? `Merchant: ${scanResult.merchant}` : "Merchant not detected"}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Check the fields below before submitting — OCR can misread a digit.
+              </p>
+              <details className="text-xs">
+                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  Show the text that was read
+                </summary>
+                <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-background p-2 font-mono text-[11px] leading-relaxed">
+                  {scanResult.rawText}
+                </pre>
+              </details>
             </div>
           )}
         </CardContent>

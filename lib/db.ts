@@ -19,6 +19,28 @@ export { sql }
 // --- Internal: ensure approval_requests table exists (dev safeguard) ---
 let approvalRequestsEnsured = false
 let approvalRequestsEnsuring: Promise<void> | null = null
+let expenseColumnsEnsured = false
+let expenseColumnsEnsuring: Promise<void> | null = null
+
+// The approve/reject endpoints write `rejection_reason` on the expenses row, but
+// the column was never created, so every approve and reject failed with
+// "column rejection_reason of relation expenses does not exist" (42703). Add it
+// on first use so a deployment works even before the migration is applied.
+export async function ensureExpenseColumns() {
+  if (expenseColumnsEnsured) return
+  if (expenseColumnsEnsuring) return expenseColumnsEnsuring
+  expenseColumnsEnsuring = (async () => {
+    try {
+      await sql`ALTER TABLE expenses ADD COLUMN IF NOT EXISTS rejection_reason TEXT`
+      expenseColumnsEnsured = true
+    } catch (err) {
+      console.error("[ensureExpenseColumns] failed:", err)
+    } finally {
+      expenseColumnsEnsuring = null
+    }
+  })()
+  return expenseColumnsEnsuring
+}
 async function ensureApprovalRequestsTable() {
   if (approvalRequestsEnsured) return
   if (approvalRequestsEnsuring) return approvalRequestsEnsuring

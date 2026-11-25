@@ -10,8 +10,9 @@ import {
   getUserById,
 } from "@/lib/db"
 
-// Exchange rates (in production, use a real API like exchangerate-api.io)
-const EXCHANGE_RATES: Record<string, number> = {
+// Fallback exchange rates, used only when the live rate lookup fails. Kept in
+// one place so a stale table cannot silently skew a converted amount.
+const FALLBACK_RATES: Record<string, number> = {
   USD: 1.0,
   EUR: 0.92,
   GBP: 0.79,
@@ -19,14 +20,90 @@ const EXCHANGE_RATES: Record<string, number> = {
   CAD: 1.36,
   AUD: 1.52,
   INR: 83.12,
+  AED: 3.67,
+  SGD: 1.34,
+  CHF: 0.88,
+  CNY: 7.24,
+  BRL: 4.98,
+  ZAR: 18.6,
+  NZD: 1.64,
+  SEK: 10.5,
+  NOK: 10.7,
+  DKK: 6.87,
+  PLN: 3.98,
+  TRY: 30.2,
+  MXN: 17.1,
+  PHP: 56.1,
+  IDR: 15650,
+  MYR: 4.72,
+  THB: 35.8,
+  VND: 24400,
+  PKR: 278,
+  BDT: 110,
+  LKR: 310,
+  NGN: 1450,
+  KES: 153,
+  EGP: 30.9,
+  SAR: 3.75,
+  ILS: 3.72,
+  KRW: 1330,
+  TWD: 31.5,
+  HKD: 7.82,
+  RUB: 92,
+  UAH: 38,
+  RON: 4.57,
+  CZK: 23.2,
+  HUF: 355,
+  ARS: 870,
+  CLP: 940,
+  COP: 3900,
+  PEN: 3.72,
 }
 
-function convertCurrency(amount: number, fromCurrency: string, toCurrency: string): number {
+// Rates are cached per lambda instance so a burst of submissions does not hit
+// the upstream API once per request.
+let rateCache: { base: string; rates: Record<string, number>; at: number } | null = null
+const RATE_TTL_MS = 60 * 60 * 1000
+
+async function getRates(base: string): Promise<Record<string, number>> {
+  if (rateCache && rateCache.base === base && Date.now() - rateCache.at < RATE_TTL_MS) {
+    return rateCache.rates
+  }
+
+  try {
+    const res = await fetch(`https://open.er-api.com/v6/latest/${base}`, {
+      signal: AbortSignal.timeout(4000),
+    })
+    if (res.ok) {
+      const data = await res.json()
+      if (data?.result === "success" && data.rates) {
+        rateCache = { base, rates: data.rates, at: Date.now() }
+        return data.rates
+      }
+    }
+  } catch {
+    // Fall through to the static table.
+  }
+
+  // Convert the fallback table so it is expressed relative to `base`.
+  const baseRate = FALLBACK_RATES[base] ?? 1
+  const rates: Record<string, number> = {}
+  for (const [code, perUsd] of Object.entries(FALLBACK_RATES)) {
+    rates[code] = perUsd / baseRate
+  }
+  return rates
+}
+
+async function convertCurrency(amount: number, fromCurrency: string, toCurrency: string): Promise<number> {
   if (fromCurrency === toCurrency) return amount
 
-  // Convert to USD first, then to target currency
-  const amountInUSD = amount / EXCHANGE_RATES[fromCurrency]
-  return amountInUSD * EXCHANGE_RATES[toCurrency]
+  const rates = await getRates(fromCurrency)
+  const rate = rates[toCurrency]
+  if (!rate || !Number.isFinite(rate)) {
+    // Unknown pair: keep the original amount rather than writing a wrong one.
+    return amount
+  }
+  return amount * rate
 }
 
 
@@ -89,7 +166,7 @@ export async function POST(request: NextRequest) {
 
     // Get company currency for conversion
     const company = await getCompanyById(companyId)
-    const amountInCompanyCurrency = convertCurrency(amount, currencyCode, company.currency_code)
+    const amountInCompanyCurrency = await convertCurrency(amount, currencyCode, company.currency_code)
 
     // The form sends a category slug ("travel"); the database stores a
     // category UUID. Resolve the slug to the company's category row,
@@ -113,33 +190,61 @@ export async function POST(request: NextRequest) {
 
     const employee = await getUserById(employeeId)
     let level = 1
+    const createdApprovers = new Set<string>()
 
-    // Create manager approval request if needed
-    if (requiresManager && employee.manager_id) {
-      await createApprovalRequest({
-        expense_id: expense.id,
-        approver_id: employee.manager_id,
-        approver_role: "manager",
-        level: level++,
-      })
+    // Create manager approval request if needed.
+    //
+    // An admin (or anyone without a manager) has no manager_id, so the old code
+    // silently created no approval request at all and the expense sat Pending
+    // forever with nobody able to act on it. Fall back to a company admin in
+    // that case, so every submitted expense has an approver.
+    if (requiresManager) {
+      let approverId = employee.manager_id
+
+      if (!approverId) {
+        const fallback = await sql`
+          SELECT id FROM users
+          WHERE company_id = ${companyId}
+            AND role = 'admin'
+            AND is_active = true
+            AND id <> ${employeeId}
+          ORDER BY created_at ASC
+          LIMIT 1
+        `
+        // A sole admin has nobody else to approve them, so they approve their
+        // own claim rather than leaving it stranded.
+        approverId = fallback.length > 0 ? fallback[0].id : employeeId
+      }
+
+      if (approverId && !createdApprovers.has(approverId)) {
+        await createApprovalRequest({
+          expense_id: expense.id,
+          approver_id: approverId,
+          approver_role: approverId === employee.manager_id ? "manager" : "admin",
+          level: level++,
+        })
+        createdApprovers.add(approverId)
+      }
     }
 
     // Create admin approval request if needed
     if (requiresAdmin) {
-      // Get first admin user
       const admins = await sql`
-        SELECT * FROM users 
+        SELECT id FROM users
         WHERE company_id = ${companyId} AND role = 'admin' AND is_active = true
+        ORDER BY created_at ASC
         LIMIT 1
       `
-      if (admins.length > 0) {
-        // neon returns rows directly, not wrapped in .rows
+      const adminId = admins.length > 0 ? admins[0].id : null
+      // Skip if the same person is already an approver at an earlier level.
+      if (adminId && !createdApprovers.has(adminId)) {
         await createApprovalRequest({
           expense_id: expense.id,
-          approver_id: admins[0].id,
+          approver_id: adminId,
           approver_role: "admin",
           level: level++,
         })
+        createdApprovers.add(adminId)
       }
     }
 

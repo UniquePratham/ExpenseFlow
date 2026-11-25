@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getSession } from '@/lib/auth'
-import { getUserByEmail, updateApprovalRequest, updateExpenseStatus, ensureApprovalRequestsTable, sql } from "@/lib/db"
+import { getUserByEmail, updateApprovalRequest, updateExpenseStatus, ensureApprovalRequestsTable, ensureExpenseColumns, sql } from "@/lib/db"
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
     }
 
     await ensureApprovalRequestsTable()
+    await ensureExpenseColumns()
 
     // Update approval request to approved
     await updateApprovalRequest(approvalId, {
