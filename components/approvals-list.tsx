@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { StatusMark } from "@/components/status-mark"
+import { money as formatMoney, shortDate } from "@/lib/utils"
 import { Check, Eye, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 
@@ -55,12 +56,6 @@ export function ApprovalsList({
   const [reason, setReason] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-
-  const money = (value: string) =>
-    Number.parseFloat(value || "0").toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
 
   const approve = async (approval: Approval) => {
     setLoading(true)
@@ -146,14 +141,11 @@ export function ApprovalsList({
               </div>
             </div>
             <span className="text-sm text-muted-foreground">
-              {new Date(approval.expense_date).toLocaleDateString(undefined, {
-                day: "2-digit",
-                month: "short",
-              })}
+              {shortDate(approval.expense_date)}
             </span>
             <span className="money text-right text-sm font-medium">
               <span className="money-unit">{approval.currency_code} </span>
-              {money(approval.amount)}
+              {formatMoney(approval.amount)}
             </span>
             <div className="flex justify-end gap-1">
               <Button
@@ -209,11 +201,11 @@ export function ApprovalsList({
                   <p className="text-xs text-muted-foreground">Amount</p>
                   <p className="money text-sm font-medium">
                     <span className="money-unit">{detail.currency_code} </span>
-                    {money(detail.amount)}
+                    {formatMoney(detail.amount)}
                   </p>
                   {detail.currency_code !== currencyCode && (
                     <p className="money text-xs text-muted-foreground">
-                      {currencyCode} {money(detail.amount_in_company_currency)}
+                      {currencyCode} {formatMoney(detail.amount_in_company_currency)}
                     </p>
                   )}
                 </div>
@@ -230,11 +222,7 @@ export function ApprovalsList({
                 <div>
                   <p className="text-xs text-muted-foreground">Date</p>
                   <p className="text-sm">
-                    {new Date(detail.expense_date).toLocaleDateString(undefined, {
-                      day: "2-digit",
-                      month: "long",
-                      year: "numeric",
-                    })}
+                    {shortDate(detail.expense_date)}
                   </p>
                 </div>
               </div>
@@ -321,7 +309,11 @@ export function ApprovalsList({
             <Button variant="outline" onClick={() => setRejecting(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={() => void reject()} disabled={loading}>
+            <Button
+              variant="destructive"
+              onClick={() => void reject()}
+              disabled={loading || reason.trim().length === 0}
+            >
               Reject claim
             </Button>
           </DialogFooter>

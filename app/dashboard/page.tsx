@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Plus, ArrowRight } from "lucide-react"
 import { CashFlowChart } from "@/components/cash-flow-chart"
 import { StatusMark } from "@/components/status-mark"
+import { money as formatMoney, shortDate } from "@/lib/utils"
 
 /**
  * The overview.
@@ -84,12 +85,6 @@ export default async function DashboardPage() {
   `
 
   const currency = company.currency_code
-  const money = (value: unknown) =>
-    Number.parseFloat(String(value ?? 0)).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
-
   const series = (monthly as Array<{ label: string; approved: string; pending: string }>).map(
     (row) => ({
       label: row.label,
@@ -144,14 +139,14 @@ export default async function DashboardPage() {
             <span className="tally-label">Approved value</span>
             <span className="tally-value money">
               <span className="money-unit">{currency} </span>
-              {money(stats.approved_amount)}
+              {formatMoney(stats.approved_amount)}
             </span>
           </div>
           <div className="tally-item">
             <span className="tally-label">Pending value</span>
             <span className="tally-value money text-warning">
               <span className="money-unit">{currency} </span>
-              {money(stats.pending_amount)}
+              {formatMoney(stats.pending_amount)}
             </span>
           </div>
         </div>
@@ -216,14 +211,11 @@ export default async function DashboardPage() {
                     {(row.category || "uncategorised").replace(/_/g, " ")}
                   </span>
                   <span className="text-sm text-muted-foreground">
-                    {new Date(row.expense_date).toLocaleDateString(undefined, {
-                      day: "2-digit",
-                      month: "short",
-                    })}
+                    {shortDate(row.expense_date)}
                   </span>
                   <span className="money text-right text-sm font-medium">
                     <span className="money-unit">{row.currency_code} </span>
-                    {money(row.amount)}
+                    {formatMoney(row.amount)}
                   </span>
                 </div>
               ))}

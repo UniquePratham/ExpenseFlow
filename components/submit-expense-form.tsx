@@ -1,14 +1,14 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useToast } from "@/hooks/use-toast"
 import { Loader2, Upload, Scan } from "lucide-react"
 
 const EXPENSE_CATEGORIES = [
@@ -79,6 +79,7 @@ interface SubmitExpenseFormProps {
 
 export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: SubmitExpenseFormProps) {
   const router = useRouter()
+  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
@@ -96,8 +97,16 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
     amount: "",
     currencyCode: companyCurrency || "USD",
     category: "",
-    expenseDate: new Date().toISOString().split("T")[0],
+    // Empty until mounted: the server and the browser can sit in different
+    // timezones, so rendering a date during SSR is a hydration mismatch.
+    expenseDate: "",
   })
+
+  useEffect(() => {
+    setFormData((prev) =>
+      prev.expenseDate ? prev : { ...prev, expenseDate: new Date().toISOString().split("T")[0] }
+    )
+  }, [])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -105,14 +114,22 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
       // Validate image file type
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp']
       if (!allowedTypes.includes(file.type)) {
-        alert('Please upload only image files (JPG, PNG, GIF, WebP)')
+        toast({
+          title: "Unsupported file",
+          description: "Upload a JPG, PNG, GIF or WebP image.",
+          variant: "destructive",
+        })
         e.target.value = '' // Clear the input
         return
       }
 
       // Validate file size (5MB max)
       if (file.size > 5 * 1024 * 1024) {
-        alert('Image file too large. Maximum size is 5MB.')
+        toast({
+          title: "File too large",
+          description: "Receipts must be 5 MB or smaller.",
+          variant: "destructive",
+        })
         e.target.value = '' // Clear the input
         return
       }
@@ -128,7 +145,11 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
 
   const handleScanReceipt = async () => {
     if (!receiptFile) {
-      alert("Please upload a receipt first")
+      toast({
+        title: "No receipt attached",
+        description: "Attach a receipt image before scanning.",
+        variant: "destructive",
+      })
       return
     }
 
@@ -227,8 +248,11 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
       router.push("/dashboard/expenses")
       router.refresh()
     } catch (error: any) {
-      console.error("Error submitting expense:", error)
-      alert(error.message || "Failed to submit expense. Please try again.")
+      toast({
+        title: "Claim not submitted",
+        description: error.message || "The server rejected the request. Try again.",
+        variant: "destructive",
+      })
     } finally {
       setLoading(false)
     }
@@ -240,7 +264,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         <Label htmlFor="description">Description</Label>
         <Textarea
           id="description"
-          placeholder="Enter expense description..."
+          placeholder="What was this for?"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           required
@@ -283,7 +307,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
           <Label htmlFor="category">Category</Label>
           <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
             <SelectTrigger id="category">
-              <SelectValue placeholder="Select category" />
+              <SelectValue placeholder="Choose a category" />
             </SelectTrigger>
             <SelectContent>
               {EXPENSE_CATEGORIES.map((category) => (
@@ -296,7 +320,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="date">Expense Date</Label>
+          <Label htmlFor="date">Date</Label>
           <Input
             id="date"
             type="date"
@@ -307,19 +331,19 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            Receipt Upload
-          </CardTitle>
-          <CardDescription>
-            Upload an image of your receipt (JPG, PNG, GIF, WebP - Max 5MB)
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+      <div className="border-t border-border pt-6">
+        <div>
+          <h2 className="flex items-center gap-2 text-sm font-medium">
+            <Upload className="size-4" />
+            Receipt
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            JPG, PNG, GIF or WebP, up to 5 MB. Scanning runs on your device.
+          </p>
+        </div>
+        <div className="mt-4 space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="receipt">Receipt Image</Label>
+            <Label htmlFor="receipt">Receipt image</Label>
             <Input
               id="receipt"
               type="file"
@@ -388,17 +412,17 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
               </details>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <Button type="submit" className="w-full" disabled={loading}>
         {loading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Submitting Expense...
+            Submitting claim
           </>
         ) : (
-          "Submit Expense"
+          "Submit claim"
         )}
       </Button>
     </form>

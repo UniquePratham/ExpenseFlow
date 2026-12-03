@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
+import { useToast } from "@/hooks/use-toast"
 import { Loader2 } from "lucide-react"
 
 interface AddApprovalRuleFormProps {
@@ -27,6 +28,7 @@ const EXPENSE_CATEGORIES = [
 
 export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
   const router = useRouter()
+  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     ruleType: "amount_based",
@@ -66,8 +68,11 @@ export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
       router.push("/dashboard/settings")
       router.refresh()
     } catch (error: any) {
-      console.error("Error creating rule:", error)
-      alert(error.message || "Failed to create rule. Please try again.")
+      toast({
+        title: "Rule not created",
+        description: error.message || "The server rejected the request. Try again.",
+        variant: "destructive",
+      })
     } finally {
       setLoading(false)
     }
@@ -92,7 +97,7 @@ export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
       {(formData.ruleType === "amount_based" || formData.ruleType === "combined") && (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="minAmount">Minimum Amount ($)</Label>
+            <Label htmlFor="minAmount">Minimum amount</Label>
             <Input
               id="minAmount"
               type="number"
@@ -104,7 +109,7 @@ export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="maxAmount">Maximum Amount ($)</Label>
+            <Label htmlFor="maxAmount">Maximum amount</Label>
             <Input
               id="maxAmount"
               type="number"
@@ -175,7 +180,7 @@ export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
           onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
           required
         />
-        <p className="text-xs text-muted-foreground">Rules with higher priority (lower number) are evaluated first</p>
+        <p className="text-xs text-muted-foreground">Lower numbers are checked first.</p>
       </div>
 
       <Button type="submit" className="w-full" disabled={loading}>
@@ -185,7 +190,7 @@ export function AddApprovalRuleForm({ companyId }: AddApprovalRuleFormProps) {
             Creating Rule...
           </>
         ) : (
-          "Create Approval Rule"
+          "Create rule"
         )}
       </Button>
     </form>

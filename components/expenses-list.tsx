@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { StatusMark } from "@/components/status-mark"
+import { money as formatMoney, shortDate } from "@/lib/utils"
 import { ArrowDown, ArrowUp, Eye, Search } from "lucide-react"
 
 interface Expense {
@@ -95,12 +96,6 @@ export function ExpensesList({
 
     return ascending ? sorted : sorted.reverse()
   }, [expenses, query, status, category, sort, ascending])
-
-  const money = (value: string) =>
-    Number.parseFloat(value || "0").toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
 
   const toggleSort = (key: SortKey) => {
     if (sort === key) setAscending((v) => !v)
@@ -219,18 +214,14 @@ export function ExpensesList({
                 {(expense.category || "uncategorised").replace(/_/g, " ")}
               </span>
               <span className="text-sm text-muted-foreground">
-                {new Date(expense.expense_date).toLocaleDateString(undefined, {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })}
+                {shortDate(expense.expense_date)}
               </span>
               <span className="money text-right text-sm font-medium">
                 <span className="money-unit">{expense.currency_code} </span>
-                {money(expense.amount)}
+                {formatMoney(expense.amount)}
                 {expense.currency_code !== currencyCode && (
                   <span className="ml-1 block text-xs font-normal text-muted-foreground">
-                    {currencyCode} {money(expense.amount_in_company_currency)}
+                    {currencyCode} {formatMoney(expense.amount_in_company_currency)}
                   </span>
                 )}
               </span>
@@ -262,7 +253,7 @@ export function ExpensesList({
                   <p className="text-xs text-muted-foreground">Amount</p>
                   <p className="money text-sm font-medium">
                     <span className="money-unit">{selected.currency_code} </span>
-                    {money(selected.amount)}
+                    {formatMoney(selected.amount)}
                   </p>
                 </div>
                 <div>
@@ -278,11 +269,7 @@ export function ExpensesList({
                 <div>
                   <p className="text-xs text-muted-foreground">Date</p>
                   <p className="text-sm">
-                    {new Date(selected.expense_date).toLocaleDateString(undefined, {
-                      day: "2-digit",
-                      month: "long",
-                      year: "numeric",
-                    })}
+                    {shortDate(selected.expense_date)}
                   </p>
                 </div>
               </div>

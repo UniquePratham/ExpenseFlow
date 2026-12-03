@@ -1,19 +1,18 @@
 "use client"
 
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { useToast } from "@/hooks/use-toast"
 
 interface TeamMember {
   id: string
@@ -32,105 +31,106 @@ interface TeamMembersListProps {
 
 export function TeamMembersList({ members, currentUserId }: TeamMembersListProps) {
   const router = useRouter()
-  const [loading, setLoading] = useState<string | null>(null)
+  const { toast } = useToast()
+  const [pendingDeactivate, setPendingDeactivate] = useState<TeamMember | null>(null)
+  const [working, setWorking] = useState(false)
 
-  const handleDelete = async (memberId: string) => {
-    if (!confirm("Are you sure you want to deactivate this team member?")) {
-      return
-    }
-
-    setLoading(memberId)
+  async function handleDeactivate() {
+    if (!pendingDeactivate) return
+    setWorking(true)
     try {
-      const response = await fetch(`/api/users/${memberId}`, {
-        method: "DELETE",
-      })
-
-      if (!response.ok) {
-        throw new Error("Failed to delete user")
-      }
-
+      const response = await fetch(`/api/users/${pendingDeactivate.id}`, { method: "DELETE" })
+      if (!response.ok) throw new Error("Failed to deactivate user")
+      setPendingDeactivate(null)
       router.refresh()
-    } catch (error) {
-      console.error("Error deleting user:", error)
-      alert("Failed to delete user. Please try again.")
+    } catch {
+      toast({
+        title: "Member not deactivated",
+        description: "The server rejected the request. Try again.",
+        variant: "destructive",
+      })
     } finally {
-      setLoading(null)
+      setWorking(false)
     }
   }
 
-  const getRoleBadgeVariant = (role: string) => {
-    switch (role) {
-      case "admin":
-        return "default"
-      case "manager":
-        return "secondary"
-      default:
-        return "outline"
-    }
+  if (members.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center">
+        <p className="text-sm font-medium">No one else in this workspace yet</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add a teammate and they can submit claims immediately.
+        </p>
+      </div>
+    )
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Email</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[70px]"></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {members.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={5} className="text-center text-muted-foreground">
-                No team members found
-              </TableCell>
-            </TableRow>
-          ) : (
-            members.map((member) => (
-              <TableRow key={member.id}>
-                <TableCell className="font-medium">{member.name}</TableCell>
-                <TableCell>{member.email}</TableCell>
-                <TableCell>
-                  <Badge variant={getRoleBadgeVariant(member.role)} className="capitalize">
-                    {member.role}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={member.is_active ? "default" : "secondary"}>
-                    {member.is_active ? "Active" : "Inactive"}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {member.id !== currentUserId && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" disabled={loading === member.id}>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => router.push(`/dashboard/team/edit/${member.id}`)}>
-                          <Pencil className="mr-2 h-4 w-4" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDelete(member.id)} className="text-destructive">
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Deactivate
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <div className="rows">
+        <div className="row-head grid grid-cols-[1.6fr_1fr_0.8fr_auto] items-center gap-4">
+          <span>Person</span>
+          <span>Role</span>
+          <span>Status</span>
+          <span className="sr-only">Actions</span>
+        </div>
+        {members.map((member) => (
+          <div
+            key={member.id}
+            className="row grid grid-cols-[1.6fr_1fr_0.8fr_auto] items-center gap-4"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">
+                {member.name}
+                {member.id === currentUserId && (
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">you</span>
+                )}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+            </div>
+            <span className="text-sm capitalize">{member.role}</span>
+            <span className={`status status-${member.is_active ? "approved" : "rejected"}`}>
+              <span className="status-dot" />
+              {member.is_active ? "Active" : "Inactive"}
+            </span>
+            <div className="flex justify-end">
+              {member.id !== currentUserId && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Deactivate ${member.name}`}
+                  onClick={() => setPendingDeactivate(member)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Dialog
+        open={pendingDeactivate !== null}
+        onOpenChange={(open) => !open && setPendingDeactivate(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Deactivate {pendingDeactivate?.name}?</DialogTitle>
+            <DialogDescription>
+              They lose access immediately. Their past claims stay in the ledger and remain
+              attributable to them.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDeactivate(null)} disabled={working}>
+              Keep access
+            </Button>
+            <Button variant="destructive" onClick={handleDeactivate} disabled={working}>
+              {working ? "Deactivating" : "Deactivate"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

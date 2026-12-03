@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
+import { money as formatMoney } from "@/lib/utils"
 
 type Point = { label: string; approved: number; pending: number }
 
@@ -78,7 +79,7 @@ export function CashFlowChart({ data, currency }: { data: Point[]; currency: str
               color: "var(--popover-foreground)",
             }}
             formatter={(value: number, name: string) => [
-              `${currency} ${value.toLocaleString(undefined, { minimumFractionDigits: 2 })}`,
+              `${currency} ${formatMoney(value)}`,
               name === "approved" ? "Approved" : "Pending",
             ]}
           />

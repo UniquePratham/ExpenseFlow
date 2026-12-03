@@ -1,19 +1,18 @@
 "use client"
 
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { MoreHorizontal, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
+import { Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { useToast } from "@/hooks/use-toast"
 
 interface ApprovalRule {
   id: string
@@ -31,102 +30,123 @@ interface ApprovalRulesListProps {
   rules: ApprovalRule[]
 }
 
+function amount(value: string | null) {
+  if (!value) return null
+  return Number.parseFloat(value)
+}
+
+function range(rule: ApprovalRule) {
+  const min = amount(rule.min_amount)
+  const max = amount(rule.max_amount)
+  if (min === null && max === null) return "Any amount"
+  if (max === null) return `Over ${min?.toFixed(2)}`
+  if (min === null) return `Up to ${max.toFixed(2)}`
+  return `${min.toFixed(2)} to ${max.toFixed(2)}`
+}
+
 export function ApprovalRulesList({ rules }: ApprovalRulesListProps) {
   const router = useRouter()
-  const [loading, setLoading] = useState<string | null>(null)
+  const { toast } = useToast()
+  const [pendingDelete, setPendingDelete] = useState<ApprovalRule | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
-  const handleDelete = async (ruleId: string) => {
-    if (!confirm("Are you sure you want to delete this approval rule?")) {
-      return
-    }
-
-    setLoading(ruleId)
+  async function handleDelete() {
+    if (!pendingDelete) return
+    setDeleting(true)
     try {
-      const response = await fetch(`/api/approval-rules/${ruleId}`, {
+      const response = await fetch(`/api/approval-rules/${pendingDelete.id}`, {
         method: "DELETE",
       })
-
-      if (!response.ok) {
-        throw new Error("Failed to delete rule")
-      }
-
+      if (!response.ok) throw new Error("Failed to delete rule")
+      setPendingDelete(null)
       router.refresh()
-    } catch (error) {
-      console.error("Error deleting rule:", error)
-      alert("Failed to delete rule. Please try again.")
+    } catch {
+      toast({
+        title: "Rule not deleted",
+        description: "The server rejected the request. Try again.",
+        variant: "destructive",
+      })
     } finally {
-      setLoading(null)
+      setDeleting(false)
     }
   }
 
-  const formatAmount = (amount: string | null) => {
-    if (!amount) return "N/A"
-    return `$${Number.parseFloat(amount).toFixed(2)}`
+  if (rules.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center">
+        <p className="text-sm font-medium">No approval rules yet</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Without a rule, every claim waits for an admin.
+        </p>
+      </div>
+    )
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Type</TableHead>
-            <TableHead>Amount Range</TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Approvers</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="w-[70px]"></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rules.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="text-center text-muted-foreground">
-                No approval rules configured. Add a rule to get started.
-              </TableCell>
-            </TableRow>
-          ) : (
-            rules.map((rule) => (
-              <TableRow key={rule.id}>
-                <TableCell className="font-medium capitalize">{rule.rule_type.replace("_", " ")}</TableCell>
-                <TableCell>
-                  {rule.min_amount || "0"} - {rule.max_amount ? formatAmount(rule.max_amount) : "∞"}
-                </TableCell>
-                <TableCell className="capitalize">{rule.category ? rule.category.replace("_", " ") : "All"}</TableCell>
-                <TableCell>
-                  <div className="flex gap-1">
-                    {rule.requires_manager_approval && <Badge variant="secondary">Manager</Badge>}
-                    {rule.requires_admin_approval && <Badge variant="default">Admin</Badge>}
-                  </div>
-                </TableCell>
-                <TableCell>{rule.priority}</TableCell>
-                <TableCell>
-                  <Badge variant={rule.is_active ? "default" : "secondary"}>
-                    {rule.is_active ? "Active" : "Inactive"}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" disabled={loading === rule.id}>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleDelete(rule.id)} className="text-destructive">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <div className="rows">
+        <div className="row-head grid grid-cols-[1.4fr_1fr_1fr_1fr_auto] items-center gap-4">
+          <span>Applies to</span>
+          <span>Amount</span>
+          <span>Approvers</span>
+          <span>Priority</span>
+          <span className="sr-only">Actions</span>
+        </div>
+        {rules.map((rule) => (
+          <div
+            key={rule.id}
+            className="row grid grid-cols-[1.4fr_1fr_1fr_1fr_auto] items-center gap-4"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium capitalize">
+                {rule.category ? rule.category.replace(/_/g, " ") : "All categories"}
+              </p>
+              <p className="text-xs capitalize text-muted-foreground">
+                {rule.rule_type.replace(/_/g, " ")}
+                {rule.is_active ? "" : " · inactive"}
+              </p>
+            </div>
+            <span className="text-sm tabular-nums">{range(rule)}</span>
+            <span className="text-sm">
+              {[
+                rule.requires_manager_approval ? "Manager" : null,
+                rule.requires_admin_approval ? "Admin" : null,
+              ]
+                .filter(Boolean)
+                .join(", ") || "None"}
+            </span>
+            <span className="text-sm tabular-nums">{rule.priority}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Delete rule for ${rule.category ?? "all categories"}`}
+              onClick={() => setPendingDelete(rule)}
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          </div>
+        ))}
+      </div>
+
+      <Dialog open={pendingDelete !== null} onOpenChange={(open) => !open && setPendingDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete this rule?</DialogTitle>
+            <DialogDescription>
+              Claims that matched it will fall back to the next rule, or to an admin if none
+              remains. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDelete(null)} disabled={deleting}>
+              Keep rule
+            </Button>
+            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
+              {deleting ? "Deleting" : "Delete rule"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

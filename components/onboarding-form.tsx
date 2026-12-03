@@ -8,12 +8,14 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
 import { Loader2 } from "lucide-react"
 import { COUNTRIES, type Country } from "@/lib/countries"
 
 
 export function OnboardingForm({ user }: { user: any }) {
   const router = useRouter()
+  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [countries, setCountries] = useState<Country[]>([])
   const [loadingCountries, setLoadingCountries] = useState(true)
@@ -56,8 +58,11 @@ export function OnboardingForm({ user }: { user: any }) {
       router.push("/dashboard")
       router.refresh()
     } catch (error) {
-      console.error("Error creating company:", error)
-      alert("Failed to create company. Please try again.")
+      toast({
+        title: "Workspace not created",
+        description: "The server rejected the request. Try again.",
+        variant: "destructive",
+      })
     } finally {
       setLoading(false)
     }

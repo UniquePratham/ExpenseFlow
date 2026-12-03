@@ -39,7 +39,7 @@ export default async function SubmitExpensePage() {
       </div>
 
       <div className="page-body mt-6">
-        <div className="max-w-2xl rounded-lg border bg-card p-5">
+        <div className="max-w-2xl">
           <SubmitExpenseForm
             employeeId={dbUser.id}
             companyId={dbUser.company_id}

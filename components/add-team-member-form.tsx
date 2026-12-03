@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
 import { Loader2 } from "lucide-react"
 
 interface Manager {
@@ -23,6 +24,7 @@ interface AddTeamMemberFormProps {
 
 export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProps) {
   const router = useRouter()
+  const { toast } = useToast()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     name: "",
@@ -56,8 +58,11 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
       router.push("/dashboard/team")
       router.refresh()
     } catch (error: any) {
-      console.error("Error creating user:", error)
-      alert(error.message || "Failed to create user. Please try again.")
+      toast({
+        title: "Member not added",
+        description: error.message || "The server rejected the request. Try again.",
+        variant: "destructive",
+      })
     } finally {
       setLoading(false)
     }
@@ -66,7 +71,7 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-2">
-        <Label htmlFor="name">Full Name</Label>
+        <Label htmlFor="name">Full name</Label>
         <Input
           id="name"
           placeholder="John Doe"
@@ -77,7 +82,7 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="email">Email Address</Label>
+        <Label htmlFor="email">Email</Label>
         <Input
           id="email"
           type="email"
@@ -103,13 +108,13 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
 
       {formData.role === "employee" && managers.length > 0 && (
         <div className="space-y-2">
-          <Label htmlFor="manager">Manager (Optional)</Label>
-          <Select value={formData.managerId || ""} onValueChange={(value) => setFormData({ ...formData, managerId: value || "" })}>
+          <Label htmlFor="manager">Manager (optional)</Label>
+          <Select value={formData.managerId || "none"} onValueChange={(value) => setFormData({ ...formData, managerId: value === "none" ? "" : value })}>
             <SelectTrigger id="manager">
               <SelectValue placeholder="Select a manager" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">No Manager</SelectItem>
+              <SelectItem value="none">No manager</SelectItem>
               {managers.map((manager) => (
                 <SelectItem key={manager.id} value={manager.id}>
                   {manager.name} ({manager.email})
@@ -127,7 +132,7 @@ export function AddTeamMemberForm({ companyId, managers }: AddTeamMemberFormProp
             Creating Member...
           </>
         ) : (
-          "Create Team Member"
+          "Add member"
         )}
       </Button>
     </form>

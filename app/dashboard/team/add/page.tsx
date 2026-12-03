@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation"
-import { getSession } from '@/lib/auth'
-import { getUserByEmail, getUsersByCompany } from "@/lib/db"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { AddTeamMemberForm } from "@/components/add-team-member-form"
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
+import { getSession } from "@/lib/auth"
+import { getUserByEmail, getUsersByCompany } from "@/lib/db"
+import { AddTeamMemberForm } from "@/components/add-team-member-form"
 import { ArrowLeft } from "lucide-react"
 
 export default async function AddTeamMemberPage() {
@@ -20,32 +18,32 @@ export default async function AddTeamMemberPage() {
     redirect("/dashboard")
   }
 
-  // Get all managers for the dropdown
   const teamMembers = await getUsersByCompany(dbUser.company_id)
   const managers = teamMembers.filter((m: any) => m.role === "manager" || m.role === "admin")
 
   return (
-    <div className="space-y-8 max-w-2xl">
-      <div>
-        <Link href="/dashboard/team">
-          <Button variant="ghost" size="sm" className="gap-2 mb-4">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Team
-          </Button>
-        </Link>
-        <h1 className="text-3xl font-bold tracking-tight">Add Team Member</h1>
-        <p className="text-muted-foreground mt-2">Create a new employee or manager account</p>
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <Link
+            href="/dashboard/team"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" />
+            Back to team
+          </Link>
+          <h1>Add a team member</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            They can submit claims as soon as the account exists.
+          </p>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Member Information</CardTitle>
-          <CardDescription>Enter the details for the new team member</CardDescription>
-        </CardHeader>
-        <CardContent>
+      <div className="page-body mt-6">
+        <div className="max-w-2xl">
           <AddTeamMemberForm companyId={dbUser.company_id} managers={managers} />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   )
 }
