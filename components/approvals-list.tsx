@@ -1,22 +1,19 @@
 "use client"
 
 import { useState } from "react"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { format } from "date-fns"
-import { CheckCircle, XCircle, Eye } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
-  DialogFooter,
 } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
-import { Label } from "@/components/ui/label"
+import { StatusMark } from "@/components/status-mark"
+import { Check, Eye, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 interface Approval {
@@ -37,277 +34,295 @@ interface Approval {
   created_at: string
 }
 
-interface ApprovalsListProps {
+/**
+ * Pending approvals.
+ *
+ * Approving and rejecting both go through a dialog, never a browser `confirm`:
+ * a rejection needs a reason, and a native dialog cannot collect one. The
+ * reason is required, because a rejected claim with no explanation is a dead
+ * end for the person who submitted it.
+ */
+export function ApprovalsList({
+  approvals,
+  currencyCode,
+}: {
   approvals: Approval[]
   currencyCode: string
-}
-
-export function ApprovalsList({ approvals, currencyCode }: ApprovalsListProps) {
+}) {
   const router = useRouter()
-  const [selectedApproval, setSelectedApproval] = useState<Approval | null>(null)
-  const [showRejectDialog, setShowRejectDialog] = useState(false)
-  const [rejectionReason, setRejectionReason] = useState("")
+  const [detail, setDetail] = useState<Approval | null>(null)
+  const [rejecting, setRejecting] = useState<Approval | null>(null)
+  const [reason, setReason] = useState("")
+  const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const handleApprove = async (approvalId: string, expenseId: string) => {
-    if (!confirm("Are you sure you want to approve this expense?")) {
-      return
-    }
+  const money = (value: string) =>
+    Number.parseFloat(value || "0").toLocaleString(undefined, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
 
+  const approve = async (approval: Approval) => {
     setLoading(true)
+    setError(null)
     try {
       const response = await fetch("/api/approvals/approve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approvalId, expenseId }),
+        body: JSON.stringify({ approvalId: approval.id, expenseId: approval.expense_id }),
       })
-
-      if (!response.ok) {
-        throw new Error("Failed to approve expense")
-      }
-
+      if (!response.ok) throw new Error("The claim could not be approved.")
+      setDetail(null)
       router.refresh()
-    } catch (error) {
-      console.error("Error approving expense:", error)
-      alert("Failed to approve expense. Please try again.")
+    } catch (caught) {
+      setError((caught as Error).message)
     } finally {
       setLoading(false)
     }
   }
 
-  const handleReject = async () => {
-    if (!selectedApproval) return
-
-    if (!rejectionReason.trim()) {
-      alert("Please provide a rejection reason")
+  const reject = async () => {
+    if (!rejecting) return
+    if (!reason.trim()) {
+      setError("Give a reason, so the person who submitted it knows what to fix.")
       return
     }
-
     setLoading(true)
+    setError(null)
     try {
       const response = await fetch("/api/approvals/reject", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          approvalId: selectedApproval.id,
-          expenseId: selectedApproval.expense_id,
-          rejectionReason,
+          approvalId: rejecting.id,
+          expenseId: rejecting.expense_id,
+          rejectionReason: reason.trim(),
         }),
       })
-
-      if (!response.ok) {
-        throw new Error("Failed to reject expense")
-      }
-
-      setShowRejectDialog(false)
-      setRejectionReason("")
-      setSelectedApproval(null)
+      if (!response.ok) throw new Error("The claim could not be rejected.")
+      setRejecting(null)
+      setReason("")
+      setDetail(null)
       router.refresh()
-    } catch (error) {
-      console.error("Error rejecting expense:", error)
-      alert("Failed to reject expense. Please try again.")
+    } catch (caught) {
+      setError((caught as Error).message)
     } finally {
       setLoading(false)
     }
   }
 
+  if (approvals.length === 0) {
+    return (
+      <div className="rounded-lg border border-dashed px-6 py-12 text-center">
+        <p className="text-sm font-medium">Nothing waiting on you</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          A claim appears here when a rule routes it to you.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <>
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Employee</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Amount</TableHead>
-              <TableHead className="w-[200px]">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {approvals.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  No pending approvals
-                </TableCell>
-              </TableRow>
-            ) : (
-              approvals.map((approval) => (
-                <TableRow key={approval.id}>
-                  <TableCell>
-                    <div>
-                      <p className="font-medium">{approval.employee_name}</p>
-                      <p className="text-xs text-muted-foreground">{approval.employee_email}</p>
-                    </div>
-                  </TableCell>
-                  <TableCell>{format(new Date(approval.expense_date), "MMM dd, yyyy")}</TableCell>
-                  <TableCell className="font-medium">{approval.description}</TableCell>
-                  <TableCell className="capitalize">{approval.category.replace("_", " ")}</TableCell>
-                  <TableCell>
-                    {currencyCode} {Number.parseFloat(approval.amount_in_company_currency).toFixed(2)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button variant="outline" size="sm" onClick={() => setSelectedApproval(approval)}>
-                            <Eye className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-2xl">
-                          <DialogHeader>
-                            <DialogTitle>Expense Details</DialogTitle>
-                            <DialogDescription>Review complete expense information</DialogDescription>
-                          </DialogHeader>
-                          {selectedApproval && (
-                            <div className="space-y-4">
-                              <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Employee</p>
-                                  <p className="font-medium">{selectedApproval.employee_name}</p>
-                                  <p className="text-xs text-muted-foreground">{selectedApproval.employee_email}</p>
-                                </div>
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Approval Level</p>
-                                  <Badge variant="secondary" className="capitalize">
-                                    {selectedApproval.approver_role} (Level {selectedApproval.level})
-                                  </Badge>
-                                </div>
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Description</p>
-                                  <p className="font-medium">{selectedApproval.description}</p>
-                                </div>
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Category</p>
-                                  <p className="font-medium capitalize">
-                                    {selectedApproval.category.replace("_", " ")}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Amount</p>
-                                  <p className="font-medium">
-                                    {selectedApproval.currency_code}{" "}
-                                    {Number.parseFloat(selectedApproval.amount).toFixed(2)}
-                                    {selectedApproval.currency_code !== currencyCode && (
-                                      <span className="text-xs text-muted-foreground ml-1">
-                                        ({currencyCode}{" "}
-                                        {Number.parseFloat(selectedApproval.amount_in_company_currency).toFixed(2)})
-                                      </span>
-                                    )}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Date</p>
-                                  <p className="font-medium">
-                                    {format(new Date(selectedApproval.expense_date), "PPP")}
-                                  </p>
-                                </div>
-                              </div>
+      <div className="rows">
+        <div className="row row-head grid-cols-[1.4fr_1.4fr_0.8fr_0.9fr_0.9fr]">
+          <span>Employee</span>
+          <span>Description</span>
+          <span>Date</span>
+          <span className="text-right">Amount</span>
+          <span className="text-right">Decision</span>
+        </div>
 
-                              {selectedApproval.notes && (
-                                <div>
-                                  <p className="text-sm text-muted-foreground">Notes</p>
-                                  <p className="font-medium">{selectedApproval.notes}</p>
-                                </div>
-                              )}
-
-                              {selectedApproval.receipt_url && (
-                                <div>
-                                  <p className="text-sm text-muted-foreground mb-2">Receipt</p>
-                                  <img
-                                    src={selectedApproval.receipt_url || "/placeholder.svg"}
-                                    alt="Receipt"
-                                    className="rounded-lg border max-h-96 object-contain"
-                                  />
-                                </div>
-                              )}
-                            </div>
-                          )}
-                          <DialogFooter className="gap-2">
-                            <Button
-                              variant="outline"
-                              onClick={() => {
-                                setShowRejectDialog(true)
-                              }}
-                              disabled={loading}
-                            >
-                              <XCircle className="mr-2 h-4 w-4" />
-                              Reject
-                            </Button>
-                            <Button
-                              onClick={() => {
-                                if (selectedApproval) {
-                                  handleApprove(selectedApproval.id, selectedApproval.expense_id)
-                                }
-                              }}
-                              disabled={loading}
-                            >
-                              <CheckCircle className="mr-2 h-4 w-4" />
-                              Approve
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1 bg-transparent"
-                        onClick={() => handleApprove(approval.id, approval.expense_id)}
-                        disabled={loading}
-                      >
-                        <CheckCircle className="h-4 w-4" />
-                        Approve
-                      </Button>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="gap-1 bg-transparent"
-                        onClick={() => {
-                          setSelectedApproval(approval)
-                          setShowRejectDialog(true)
-                        }}
-                        disabled={loading}
-                      >
-                        <XCircle className="h-4 w-4" />
-                        Reject
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Reject Dialog */}
-      <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reject Expense</DialogTitle>
-            <DialogDescription>Please provide a reason for rejecting this expense claim</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="reason">Rejection Reason</Label>
-              <Textarea
-                id="reason"
-                placeholder="e.g., Missing receipt, exceeds policy limits, not a valid business expense..."
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                rows={4}
-              />
+        {approvals.map((approval) => (
+          <div key={approval.id} className="row grid-cols-[1.4fr_1.4fr_0.8fr_0.9fr_0.9fr]">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{approval.employee_name}</div>
+              <div className="truncate text-xs text-muted-foreground">{approval.employee_email}</div>
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm">{approval.description}</div>
+              <div className="truncate text-xs capitalize text-muted-foreground">
+                {(approval.category || "uncategorised").replace(/_/g, " ")}
+              </div>
+            </div>
+            <span className="text-sm text-muted-foreground">
+              {new Date(approval.expense_date).toLocaleDateString(undefined, {
+                day: "2-digit",
+                month: "short",
+              })}
+            </span>
+            <span className="money text-right text-sm font-medium">
+              <span className="money-unit">{approval.currency_code} </span>
+              {money(approval.amount)}
+            </span>
+            <div className="flex justify-end gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setDetail(approval)}
+                aria-label={`Review ${approval.description}`}
+              >
+                <Eye className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-positive"
+                onClick={() => void approve(approval)}
+                disabled={loading}
+                aria-label={`Approve ${approval.description}`}
+              >
+                <Check className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-negative"
+                onClick={() => {
+                  setRejecting(approval)
+                  setReason("")
+                  setError(null)
+                }}
+                disabled={loading}
+                aria-label={`Reject ${approval.description}`}
+              >
+                <X className="size-4" />
+              </Button>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowRejectDialog(false)} disabled={loading}>
+        ))}
+      </div>
+
+      {/* Detail */}
+      <Dialog open={detail !== null} onOpenChange={(open) => !open && setDetail(null)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{detail?.description}</DialogTitle>
+            <DialogDescription>
+              {detail?.employee_name} · level {detail?.level} ({detail?.approver_role})
+            </DialogDescription>
+          </DialogHeader>
+          {detail && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">Amount</p>
+                  <p className="money text-sm font-medium">
+                    <span className="money-unit">{detail.currency_code} </span>
+                    {money(detail.amount)}
+                  </p>
+                  {detail.currency_code !== currencyCode && (
+                    <p className="money text-xs text-muted-foreground">
+                      {currencyCode} {money(detail.amount_in_company_currency)}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Status</p>
+                  <StatusMark status="pending" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Category</p>
+                  <p className="text-sm capitalize">
+                    {(detail.category || "uncategorised").replace(/_/g, " ")}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Date</p>
+                  <p className="text-sm">
+                    {new Date(detail.expense_date).toLocaleDateString(undefined, {
+                      day: "2-digit",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+              </div>
+
+              {detail.notes && (
+                <div>
+                  <p className="text-xs text-muted-foreground">Notes</p>
+                  <p className="text-sm">{detail.notes}</p>
+                </div>
+              )}
+
+              {detail.receipt_url && (
+                <div>
+                  <p className="mb-2 text-xs text-muted-foreground">Receipt</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={detail.receipt_url}
+                    alt="Receipt"
+                    className="max-h-80 rounded-md border object-contain"
+                  />
+                </div>
+              )}
+
+              {error && (
+                <p className="rounded-md border border-negative/40 bg-negative/5 p-3 text-sm text-negative">
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (detail) {
+                  setRejecting(detail)
+                  setReason("")
+                  setError(null)
+                }
+              }}
+            >
+              Reject
+            </Button>
+            <Button onClick={() => detail && void approve(detail)} disabled={loading}>
+              Approve
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reject, with a required reason */}
+      <Dialog
+        open={rejecting !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRejecting(null)
+            setReason("")
+            setError(null)
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reject this claim</DialogTitle>
+            <DialogDescription>
+              {rejecting?.description} · {rejecting?.employee_name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="reason">Reason</Label>
+            <Textarea
+              id="reason"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              placeholder="What needs to change before this can be approved?"
+              rows={3}
+            />
+            <p className="text-xs text-muted-foreground">
+              The reason is shown to the person who submitted the claim.
+            </p>
+          </div>
+          {error && <p className="text-sm text-negative">{error}</p>}
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setRejecting(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleReject} disabled={loading || !rejectionReason.trim()}>
-              Reject Expense
+            <Button variant="destructive" onClick={() => void reject()} disabled={loading}>
+              Reject claim
             </Button>
           </DialogFooter>
         </DialogContent>

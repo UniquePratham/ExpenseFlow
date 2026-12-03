@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2 } from "lucide-react"
 import { COUNTRIES, type Country } from "@/lib/countries"
 
@@ -67,82 +66,75 @@ export function OnboardingForm({ user }: { user: any }) {
   const selectedCountry = countries.find((c) => c.code === formData.countryCode)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Company Information</CardTitle>
-        <CardDescription>Tell us about your company to set up your expense management system</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="companyName">Company Name</Label>
-            <Input
-              id="companyName"
-              placeholder="Acme Inc."
-              value={formData.companyName}
-              onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-              required
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="space-y-2">
+        <Label htmlFor="companyName">Company name</Label>
+        <Input
+          id="companyName"
+          placeholder="Acme Inc."
+          value={formData.companyName}
+          onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+          required
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="country">Country</Label>
+        <Select
+          value={formData.countryCode}
+          onValueChange={(value) => {
+            const country = countries.find((c) => c.code === value)
+            setFormData({
+              ...formData,
+              countryCode: value,
+              currencyCode: country?.currencyCode || "",
+            })
+          }}
+          disabled={loadingCountries}
+        >
+          <SelectTrigger id="country">
+            <SelectValue
+              placeholder={loadingCountries ? "Loading countries…" : "Select your country"}
             />
+          </SelectTrigger>
+          <SelectContent>
+            {countries.map((country) => (
+              <SelectItem key={country.code} value={country.code}>
+                {country.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {selectedCountry && (
+        <div className="space-y-2">
+          <Label>Currency</Label>
+          <div className="rounded-md border bg-muted/50 p-3">
+            <p className="text-sm font-medium">
+              {selectedCountry.currency} ({selectedCountry.currencyCode})
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Every claim is converted into this currency for reporting.
+            </p>
           </div>
+        </div>
+      )}
 
-          <div className="space-y-2">
-            <Label htmlFor="country">Country</Label>
-            <Select
-              value={formData.countryCode}
-              onValueChange={(value) => {
-                const country = countries.find((c) => c.code === value)
-                setFormData({
-                  ...formData,
-                  countryCode: value,
-                  currencyCode: country?.currencyCode || "",
-                })
-              }}
-              disabled={loadingCountries}
-            >
-              <SelectTrigger id="country">
-                <SelectValue placeholder={loadingCountries ? "Loading countries..." : "Select your country"} />
-              </SelectTrigger>
-              <SelectContent>
-                {countries.map((country) => (
-                  <SelectItem key={country.code} value={country.code}>
-                    {country.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {selectedCountry && (
-            <div className="space-y-2">
-              <Label>Currency</Label>
-              <div className="p-3 bg-muted rounded-md">
-                <p className="text-sm font-medium">
-                  {selectedCountry.currency} ({selectedCountry.currencyCode})
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  This will be your company's default currency for expense reporting
-                </p>
-              </div>
-            </div>
-          )}
-
-          <Button
-            type="submit"
-            className="w-full"
-            size="lg"
-            disabled={loading || !formData.companyName || !formData.countryCode}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creating Company...
-              </>
-            ) : (
-              "Complete Setup"
-            )}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={loading || !formData.companyName || !formData.countryCode}
+      >
+        {loading ? (
+          <>
+            <Loader2 className="mr-2 size-4 animate-spin" />
+            Creating workspace…
+          </>
+        ) : (
+          "Complete setup"
+        )}
+      </Button>
+    </form>
   )
 }

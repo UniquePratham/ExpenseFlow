@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation"
-import { getSession } from '@/lib/auth'
+import Link from "next/link"
+import { getSession } from "@/lib/auth"
 import { getUserByEmail, getUsersByCompany } from "@/lib/db"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
-import Link from "next/link"
 import { TeamMembersList } from "@/components/team-members-list"
 
 export default async function TeamPage() {
@@ -20,7 +19,6 @@ export default async function TeamPage() {
     redirect("/onboarding")
   }
 
-  // Only admins can access this page
   if (dbUser.role !== "admin") {
     redirect("/dashboard")
   }
@@ -28,31 +26,25 @@ export default async function TeamPage() {
   const teamMembers = await getUsersByCompany(dbUser.company_id)
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="page">
+      <div className="page-head">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Team Management</h1>
-          <p className="text-muted-foreground mt-2">Manage your team members and their roles</p>
+          <h1>Team</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {teamMembers.length} active member{teamMembers.length === 1 ? "" : "s"} and their roles.
+          </p>
         </div>
-        <Link href="/dashboard/team/add">
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            Add Member
-          </Button>
-        </Link>
+        <Button asChild size="sm" className="gap-1.5">
+          <Link href="/dashboard/team/add">
+            <Plus className="size-4" />
+            Add member
+          </Link>
+        </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Team Members</CardTitle>
-          <CardDescription>
-            {teamMembers.length} active member{teamMembers.length !== 1 ? "s" : ""}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <TeamMembersList members={teamMembers} currentUserId={dbUser.id} />
-        </CardContent>
-      </Card>
+      <div className="page-body mt-6">
+        <TeamMembersList members={teamMembers} currentUserId={dbUser.id} />
+      </div>
     </div>
   )
 }

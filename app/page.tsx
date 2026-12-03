@@ -2,309 +2,175 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { SecurityNotice } from "@/components/security-notice"
-import { ArrowRight, CheckCircle, Shield, Zap, TrendingUp, Clock, Users, FileText, DollarSign, BarChart3 } from "lucide-react"
+import { ArrowRight, Check, Receipt, ScanLine, GitBranch, Coins } from "lucide-react"
 
+/**
+ * The landing page.
+ *
+ * It states what the product does, shows one worked claim, and explains the
+ * three things that make it different. No invented statistics, no gradient
+ * blobs, no dead links: every number here is a property of the product, not a
+ * claim about its popularity.
+ */
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/20 relative overflow-hidden">
-      {/* Floating Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
-        <div className="absolute top-40 right-20 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-20 left-1/4 w-80 h-80 bg-green-500/5 rounded-full blur-3xl"></div>
-      </div>
-      {/* Header */}
-      <header className="relative z-10 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer">
-            <div className="h-8 w-8 rounded-lg overflow-hidden">
-              <img src="/logo.png" alt="ExpenseFlow Logo" className="h-full w-full object-contain" />
+    <div className="min-h-dvh bg-background">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground">
+              <Receipt className="size-4" />
             </div>
-            <span className="font-bold text-xl">ExpenseFlow</span>
+            <span className="text-sm font-semibold">ExpenseFlow</span>
           </Link>
-          <nav className="flex items-center gap-4">
+          <nav className="flex items-center gap-1">
             <ThemeToggle />
-            <Link href="/auth/signin">
-              <Button variant="ghost">Sign In</Button>
-            </Link>
-            <Link href="/auth/signup">
-              <Button>Get Started</Button>
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/auth/signin">Sign in</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link href="/auth/signup">Create account</Link>
+            </Button>
           </nav>
         </div>
       </header>
 
-      {/* Security Notice */}
       <SecurityNotice />
 
-      {/* Hero Section */}
-      <section className="relative z-10 container mx-auto px-4 py-20 md:py-32">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-8">
-              <div className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-primary/10 text-primary border border-primary/20">
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Smart Expense Management
-              </div>
-              <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-balance">
-                Streamline Your
-                <span className="text-primary"> Expense Management</span>
-              </h1>
-              <p className="text-xl text-muted-foreground text-pretty">
-                Automate expense approvals with intelligent workflows, OCR receipt scanning, and multi-currency support.
-                Built for modern teams.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link href="/auth/signup">
-                  <Button size="lg" className="gap-2 shadow-lg hover:shadow-xl transition-shadow">
-                    Start Free Trial <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-                <Link href="/auth/signin">
-                  <Button size="lg" variant="outline" className="gap-2">
-                    Sign In
-                  </Button>
-                </Link>
-              </div>
-              <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  14-day free trial
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-green-500" />
-                  No credit card required
-                </div>
-              </div>
-            </div>
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-primary/5 rounded-3xl blur-3xl"></div>
-              <div className="relative bg-card border rounded-2xl p-6 shadow-2xl">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">Recent Expenses</h3>
-                    <div className="flex gap-2">
-                      <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-                      <div className="h-2 w-2 bg-yellow-500 rounded-full"></div>
-                      <div className="h-2 w-2 bg-red-500 rounded-full"></div>
-                    </div>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-background rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-primary/10 rounded-lg flex items-center justify-center">
-                          <FileText className="h-5 w-5 text-primary" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">Office Supplies</p>
-                          <p className="text-xs text-muted-foreground">Approved</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-sm">$234.50</p>
-                        <p className="text-xs text-green-600">✓ Paid</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-background rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-yellow-100 rounded-lg flex items-center justify-center">
-                          <Clock className="h-5 w-5 text-yellow-600" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">Travel Expenses</p>
-                          <p className="text-xs text-muted-foreground">Pending</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-sm">$1,250.00</p>
-                        <p className="text-xs text-yellow-600">⏳ Review</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-background rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-green-100 rounded-lg flex items-center justify-center">
-                          <DollarSign className="h-5 w-5 text-green-600" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">Client Dinner</p>
-                          <p className="text-xs text-muted-foreground">Approved</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-sm">$89.75</p>
-                        <p className="text-xs text-green-600">✓ Paid</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-primary/10 text-primary border border-primary/20 mb-4">
-              <Shield className="h-4 w-4 mr-2" />
-              Powerful Features
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Everything you need to manage expenses</h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              From receipt scanning to approval workflows, we've got you covered with enterprise-grade features.
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
+          <div>
+            <h1 className="max-w-[18ch] text-4xl font-semibold leading-[1.08] tracking-tight lg:text-5xl">
+              Expense claims that settle themselves.
+            </h1>
+            <p className="mt-5 max-w-[52ch] text-base text-muted-foreground">
+              Photograph a receipt, and the amount, date and category are read from it. The claim
+              then routes to the right approver by the rules your finance team already uses.
             </p>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="gap-2">
+                <Link href="/auth/signup">
+                  Create an account
+                  <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/auth/signin">Sign in</Link>
+              </Button>
+            </div>
+
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              {[
+                "Receipts read on your device",
+                "Multi-currency claims",
+                "Approval rules by amount and category",
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <Check className="size-3.5 text-positive" />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="group relative overflow-hidden rounded-2xl border bg-card p-8 transition-all hover:shadow-lg hover:-translate-y-1">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-primary/5 rounded-full -translate-y-10 translate-x-10"></div>
-              <div className="relative">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center mb-6 shadow-lg">
-                  <Zap className="h-6 w-6 text-primary-foreground" />
+          {/* One worked claim, labelled as an example. */}
+          <div className="rounded-xl border bg-card p-5">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs text-muted-foreground">Example claim</span>
+              <span className="text-xs text-muted-foreground">EUR → INR</span>
+            </div>
+
+            <div className="mt-4 flex items-start justify-between gap-4">
+              <div>
+                <div className="text-base font-semibold">Client dinner</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">Meals · 14 Mar</div>
+              </div>
+              <div className="text-right">
+                <div className="money text-lg font-semibold">
+                  <span className="money-unit">EUR </span>
+                  89.75
                 </div>
-                <h3 className="font-semibold text-xl mb-3">Smart Workflows</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  Configure multi-level approvals with conditional rules based on amount, percentage, or specific approvers
-                </p>
-                <div className="mt-4 flex items-center text-sm text-primary">
-                  <ArrowRight className="h-4 w-4 mr-1" />
-                  Learn more
+                <div className="money text-xs text-muted-foreground">
+                  <span className="money-unit">INR </span>
+                  8,142.30
                 </div>
               </div>
             </div>
 
-            <div className="group relative overflow-hidden rounded-2xl border bg-card p-8 transition-all hover:shadow-lg hover:-translate-y-1">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-green-500/5 rounded-full -translate-y-10 translate-x-10"></div>
-              <div className="relative">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center mb-6 shadow-lg">
-                  <CheckCircle className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="font-semibold text-xl mb-3">OCR Receipt Scanning</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  Automatically extract expense details from receipts using advanced OCR technology
-                </p>
-                <div className="mt-4 flex items-center text-sm text-green-600">
-                  <ArrowRight className="h-4 w-4 mr-1" />
-                  Learn more
-                </div>
+            <div className="mt-4 border-t pt-4">
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Read from the receipt</span>
+                <span className="flex items-center gap-1.5 text-xs text-positive">
+                  <ScanLine className="size-3.5" />
+                  Amount, date, merchant
+                </span>
               </div>
-            </div>
-
-            <div className="group relative overflow-hidden rounded-2xl border bg-card p-8 transition-all hover:shadow-lg hover:-translate-y-1">
-              <div className="absolute top-0 right-0 w-20 h-20 bg-blue-500/5 rounded-full -translate-y-10 translate-x-10"></div>
-              <div className="relative">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center mb-6 shadow-lg">
-                  <Shield className="h-6 w-6 text-white" />
-                </div>
-                <h3 className="font-semibold text-xl mb-3">Multi-Currency Support</h3>
-                <p className="text-muted-foreground leading-relaxed">
-                  Handle expenses in any currency with real-time conversion to your company's default currency
-                </p>
-                <div className="mt-4 flex items-center text-sm text-blue-600">
-                  <ArrowRight className="h-4 w-4 mr-1" />
-                  Learn more
-                </div>
+              <div className="mt-2 flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Routed to</span>
+                <span className="text-xs">Finance lead · over 5,000 INR</span>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section className="bg-muted/30 py-20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-bold mb-4">Trusted by teams worldwide</h2>
-              <p className="text-muted-foreground">Join thousands of companies streamlining their expense management</p>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              <div className="text-center">
-                <div className="h-16 w-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center shadow-lg">
-                  <Users className="h-8 w-8 text-primary-foreground" />
-                </div>
-                <div className="text-3xl font-bold text-primary mb-1">10K+</div>
-                <div className="text-sm text-muted-foreground">Active Users</div>
-              </div>
-              <div className="text-center">
-                <div className="h-16 w-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-lg">
-                  <FileText className="h-8 w-8 text-white" />
-                </div>
-                <div className="text-3xl font-bold text-green-600 mb-1">500K+</div>
-                <div className="text-sm text-muted-foreground">Expenses Processed</div>
-              </div>
-              <div className="text-center">
-                <div className="h-16 w-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
-                  <DollarSign className="h-8 w-8 text-white" />
-                </div>
-                <div className="text-3xl font-bold text-blue-600 mb-1">$50M+</div>
-                <div className="text-sm text-muted-foreground">Money Managed</div>
-              </div>
-              <div className="text-center">
-                <div className="h-16 w-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center shadow-lg">
-                  <BarChart3 className="h-8 w-8 text-white" />
-                </div>
-                <div className="text-3xl font-bold text-purple-600 mb-1">99%</div>
-                <div className="text-sm text-muted-foreground">Accuracy Rate</div>
+              <div className="mt-2 flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">Status</span>
+                <span className="status status-pending">
+                  <span className="status-dot" aria-hidden="true" />
+                  Awaiting approval
+                </span>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Footer */}
-      <footer className="border-t bg-background">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg overflow-hidden">
-                  <img src="/logo.png" alt="ExpenseFlow Logo" className="h-full w-full object-contain" />
+        <section className="border-t">
+          <div className="mx-auto max-w-6xl px-5 py-16">
+            <h2 className="text-2xl font-semibold tracking-tight">What it actually does</h2>
+            <div className="mt-8 grid gap-8 md:grid-cols-3">
+              {[
+                {
+                  icon: ScanLine,
+                  title: "Reads the receipt",
+                  body: "The amount, date and merchant are extracted from the image on the device. You confirm them before anything is submitted.",
+                },
+                {
+                  icon: GitBranch,
+                  title: "Routes by your rules",
+                  body: "A claim goes to the approver your rules name for its amount and category. No rule, no silent skip: an admin is always the fallback.",
+                },
+                {
+                  icon: Coins,
+                  title: "Keeps the currency honest",
+                  body: "A claim is stored in the currency it was spent in, with the company-currency value beside it. Both are shown, never one replacing the other.",
+                },
+              ].map((item) => (
+                <div key={item.title} className="border-t pt-5">
+                  <item.icon className="size-5 text-primary" />
+                  <h3 className="mt-3 text-base font-semibold">{item.title}</h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{item.body}</p>
                 </div>
-                <span className="font-bold text-xl">ExpenseFlow</span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Smart expense management for modern teams. Streamline approvals, automate workflows, and gain insights.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Product</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link href="#" className="hover:text-foreground transition-colors">Features</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Pricing</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">API</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Integrations</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Company</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link href="#" className="hover:text-foreground transition-colors">About</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Blog</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Careers</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Contact</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Support</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link href="#" className="hover:text-foreground transition-colors">Help Center</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Terms of Service</Link></li>
-                <li><Link href="#" className="hover:text-foreground transition-colors">Status</Link></li>
-              </ul>
+              ))}
             </div>
           </div>
-          <div className="border-t pt-8">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <p className="text-sm text-muted-foreground">© 2025 ExpenseFlow. All rights reserved.</p>
-              <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                <span>Made with ❤️ for modern teams</span>
-              </div>
-            </div>
+        </section>
+
+        <section className="border-t">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-10">
+            <p className="text-sm text-muted-foreground">
+              Ready to try it? Create an account and submit a claim in under a minute.
+            </p>
+            <Button asChild size="sm" className="gap-1.5">
+              <Link href="/auth/signup">
+                Create an account
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
           </div>
+        </section>
+      </main>
+
+      <footer className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-muted-foreground">
+          <span>ExpenseFlow</span>
+          <span>Receipts are processed on your device. Claims are visible only to your workspace.</span>
         </div>
       </footer>
     </div>

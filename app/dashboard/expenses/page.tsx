@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation"
-import { getSession } from '@/lib/auth'
+import Link from "next/link"
+import { getSession } from "@/lib/auth"
 import { getUserByEmail, getExpensesByEmployee, getCompanyById } from "@/lib/db"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
-import Link from "next/link"
 import { ExpensesList } from "@/components/expenses-list"
 
 export default async function ExpensesPage() {
@@ -24,31 +23,25 @@ export default async function ExpensesPage() {
   const expenses = await getExpensesByEmployee(dbUser.id)
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="page">
+      <div className="page-head">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">My Expenses</h1>
-          <p className="text-muted-foreground mt-2">Submit and track your expense claims</p>
+          <h1>Expenses</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Submit a claim and follow it through approval.
+          </p>
         </div>
-        <Link href="/dashboard/expenses/submit">
-          <Button className="gap-2">
-            <Plus className="h-4 w-4" />
-            Submit Expense
-          </Button>
-        </Link>
+        <Button asChild size="sm" className="gap-1.5">
+          <Link href="/dashboard/expenses/submit">
+            <Plus className="size-4" />
+            Submit expense
+          </Link>
+        </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Expense History</CardTitle>
-          <CardDescription>
-            {expenses.length} expense{expenses.length !== 1 ? "s" : ""} submitted
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ExpensesList expenses={expenses} currencyCode={company.currency_code} />
-        </CardContent>
-      </Card>
+      <div className="page-body mt-6">
+        <ExpensesList expenses={expenses} currencyCode={company.currency_code} />
+      </div>
     </div>
   )
 }

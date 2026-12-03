@@ -1,0 +1,29 @@
+Redesign the interface: editorial fintech identity, fixed shell, ruled tally
+
+Replace the generic template look with a warm editorial fintech system.
+
+- Token layer rebuilt in globals.css: warm paper ground, deep green primary,
+  clay warning, semantic positive/warning/negative, one-hue chart ramp, and a
+  component layer (.page, .tally, .rows, .status, .money) so screens share one
+  vocabulary instead of restyling each element.
+- Shell is now a fixed h-dvh frame with a navigation rail; only the list
+  scrolls. min-h-0 on every flex ancestor so the scroll area actually engages.
+- Dashboard: four stat tiles replaced by a ruled tally of six figures, plus a
+  grouped bar chart of approved vs pending by month and a recent-activity list.
+- Expenses: working search, status and category filters, sortable columns, and
+  a detail dialog.
+- Approvals: browser confirm()/alert() replaced with a detail dialog and a
+  reject dialog that requires a reason.
+- Landing page: removed gradient blobs, eyebrow chips, invented statistics
+  (10K+ users, $50M+ managed, 99% accuracy) and dead href="#" links.
+- Auth and onboarding: two-column split, no Card wrappers.
+- Status is a word plus a dot, not a coloured pill. Figures use tabular
+  numerals. Every chart sets isAnimationActive={false}.
+- package.json: next lint was removed in Next 16, so the dead lint script is
+  replaced with a typecheck script.
+
+Verified: tsc --noEmit clean, next build clean (26 routes), signup through
+onboarding to dashboard, two claims submitted and reflected in the tally,
+dark mode applies, and no horizontal overflow at 1440/1280/1024/768/390/360.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>

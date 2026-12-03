@@ -3,75 +3,110 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ── ExpenseFlow identity ─────────────────────────────────────────────────
+ *
+ * An editorial personal-finance workspace: a warm paper ground, ink that reads
+ * as printed, one deep green for money that is settled, one clay for money that
+ * is owed. Not a stock terminal, not a SaaS dashboard.
+ *
+ * Every value is a semantic token. A component never names a colour directly,
+ * so both themes are designed rather than inverted.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.972 0.004 95);
+  --foreground: oklch(0.245 0.012 150);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.245 0.012 150);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.245 0.012 150);
+
+  /* The one accent: settled money. */
+  --primary: oklch(0.475 0.075 160);
+  --primary-foreground: oklch(0.985 0.004 95);
+
+  --secondary: oklch(0.945 0.006 95);
+  --secondary-foreground: oklch(0.30 0.012 150);
+  --muted: oklch(0.945 0.006 95);
+  --muted-foreground: oklch(0.505 0.012 150);
+  --accent: oklch(0.945 0.008 150);
+  --accent-foreground: oklch(0.30 0.012 150);
+
+  /* Owed, not an error. A destructive action is the only true red. */
+  --destructive: oklch(0.545 0.145 27);
+  --destructive-foreground: oklch(0.985 0.004 95);
+
+  --border: oklch(0.905 0.006 95);
+  --input: oklch(0.905 0.006 95);
+  --ring: oklch(0.475 0.075 160);
+
+  /* Money signals. `positive` is settled, `warning` is owed, `negative` is a
+   * rejected claim. Three, each with one job. */
+  --positive: oklch(0.475 0.075 160);
+  --warning: oklch(0.62 0.10 70);
+  --negative: oklch(0.545 0.145 27);
+
+  /* Charts: one hue family, so a chart reads as one dataset. */
+  --chart-1: oklch(0.475 0.075 160);
+  --chart-2: oklch(0.62 0.10 70);
+  --chart-3: oklch(0.545 0.145 27);
+  --chart-4: oklch(0.60 0.05 200);
+  --chart-5: oklch(0.70 0.04 150);
+
+  --radius: 0.5rem;
+
+  --sidebar: oklch(0.985 0.003 95);
+  --sidebar-foreground: oklch(0.245 0.012 150);
+  --sidebar-primary: oklch(0.475 0.075 160);
+  --sidebar-primary-foreground: oklch(0.985 0.004 95);
+  --sidebar-accent: oklch(0.945 0.008 150);
+  --sidebar-accent-foreground: oklch(0.30 0.012 150);
+  --sidebar-border: oklch(0.905 0.006 95);
+  --sidebar-ring: oklch(0.475 0.075 160);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
+  --background: oklch(0.205 0.008 150);
+  --foreground: oklch(0.955 0.004 95);
+  --card: oklch(0.245 0.009 150);
+  --card-foreground: oklch(0.955 0.004 95);
+  --popover: oklch(0.245 0.009 150);
+  --popover-foreground: oklch(0.955 0.004 95);
+
+  --primary: oklch(0.735 0.085 160);
+  --primary-foreground: oklch(0.205 0.008 150);
+
+  --secondary: oklch(0.285 0.010 150);
+  --secondary-foreground: oklch(0.955 0.004 95);
+  --muted: oklch(0.285 0.010 150);
+  --muted-foreground: oklch(0.685 0.010 150);
+  --accent: oklch(0.305 0.012 150);
+  --accent-foreground: oklch(0.955 0.004 95);
+
+  --destructive: oklch(0.635 0.145 27);
+  --destructive-foreground: oklch(0.205 0.008 150);
+
+  --border: oklch(0.315 0.010 150);
+  --input: oklch(0.315 0.010 150);
+  --ring: oklch(0.735 0.085 160);
+
+  --positive: oklch(0.735 0.085 160);
+  --warning: oklch(0.775 0.095 70);
+  --negative: oklch(0.635 0.145 27);
+
+  --chart-1: oklch(0.735 0.085 160);
+  --chart-2: oklch(0.775 0.095 70);
+  --chart-3: oklch(0.635 0.145 27);
+  --chart-4: oklch(0.70 0.05 200);
+  --chart-5: oklch(0.80 0.04 150);
+
+  --sidebar: oklch(0.185 0.008 150);
+  --sidebar-foreground: oklch(0.955 0.004 95);
+  --sidebar-primary: oklch(0.735 0.085 160);
+  --sidebar-primary-foreground: oklch(0.205 0.008 150);
+  --sidebar-accent: oklch(0.285 0.010 150);
+  --sidebar-accent-foreground: oklch(0.955 0.004 95);
+  --sidebar-border: oklch(0.315 0.010 150);
+  --sidebar-ring: oklch(0.735 0.085 160);
 }
 
 @theme inline {
@@ -101,6 +136,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-negative: var(--negative);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -122,6 +160,98 @@
 
   body {
     @apply bg-background text-foreground;
+    /* Figures line up in a column, which is what makes a money table scannable. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* A heading is a heading. The scale is stated once so pages cannot drift. */
+  h1 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  h2 {
+    @apply text-lg font-semibold tracking-tight;
+  }
+  h3 {
+    @apply text-base font-semibold;
+  }
+}
+
+@layer components {
+  /* A page is a fixed frame: the heading stays put and the body scrolls. */
+  .page {
+    @apply flex min-h-0 flex-1 flex-col overflow-hidden;
+  }
+  .page-head {
+    @apply flex flex-none flex-wrap items-start justify-between gap-4;
+  }
+  .page-body {
+    @apply min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1;
+  }
+
+  /* Figures live in a ruled tally, never a grid of tiles. */
+  .tally {
+    @apply flex flex-wrap gap-x-10 gap-y-4 border-y py-5;
+  }
+  .tally-item {
+    @apply flex flex-col gap-0.5;
+  }
+  .tally-label {
+    @apply text-xs text-muted-foreground;
+  }
+  .tally-value {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+
+  /* A list is rows on hairlines. */
+  .rows {
+    @apply flex flex-col;
+  }
+  .row {
+    @apply grid items-center gap-4 border-b px-3 py-3.5 transition-colors;
+  }
+  .row:hover {
+    @apply bg-muted/40;
+  }
+  .row-head {
+    @apply text-xs text-muted-foreground;
+  }
+  .row-head:hover {
+    @apply bg-transparent;
+  }
+
+  /* A status is a word with a dot, not a coloured pill. */
+  .status {
+    @apply inline-flex items-center gap-1.5 text-xs font-medium;
+  }
+  .status-dot {
+    @apply size-1.5 flex-none rounded-full;
+  }
+  .status-approved {
+    @apply text-positive;
+  }
+  .status-approved .status-dot {
+    @apply bg-positive;
+  }
+  .status-pending {
+    @apply text-warning;
+  }
+  .status-pending .status-dot {
+    @apply bg-warning;
+  }
+  .status-rejected {
+    @apply text-negative;
+  }
+  .status-rejected .status-dot {
+    @apply bg-negative;
+  }
+
+  /* Money: the unit sits in the muted colour at the same size, never raised. */
+  .money {
+    @apply tabular-nums;
+  }
+  .money-unit {
+    @apply text-muted-foreground;
   }
 }
 

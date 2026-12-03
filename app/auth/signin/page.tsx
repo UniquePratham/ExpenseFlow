@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation"
-import { getSession } from '@/lib/auth'
+import { getSession } from "@/lib/auth"
 import Link from "next/link"
 import { SigninForm } from "@/components/signin-form"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { Receipt } from "lucide-react"
 
 export default async function SignInPage() {
   const user = await getSession()
@@ -12,40 +13,58 @@ export default async function SignInPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-muted/10 px-4 relative overflow-hidden">
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-10 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl"></div>
-      </div>
-
-      <div className="w-full max-w-md relative z-10">
-        {/* Theme Toggle in top right */}
-        <div className="absolute top-0 right-0 -mt-4">
+    <div className="grid min-h-dvh lg:grid-cols-[1fr_1.1fr]">
+      <div className="flex flex-col px-6 py-6">
+        <div className="flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground">
+              <Receipt className="size-4" />
+            </div>
+            <span className="text-sm font-semibold">ExpenseFlow</span>
+          </Link>
           <ThemeToggle />
         </div>
 
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6 hover:opacity-80 transition-opacity">
-            <div className="h-10 w-10 rounded-lg overflow-hidden">
-              <img src="/logo.png" alt="ExpenseFlow Logo" className="h-full w-full object-contain" />
+        <div className="flex flex-1 items-center">
+          <div className="mx-auto w-full max-w-sm py-10">
+            <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Use the email your workspace invited.
+            </p>
+
+            <div className="mt-8">
+              <SigninForm />
             </div>
-            <span className="font-bold text-2xl">ExpenseFlow</span>
-          </Link>
-          <h1 className="text-3xl font-bold mb-2">Welcome back</h1>
-          <p className="text-muted-foreground">Sign in to your account to continue</p>
-        </div>
 
-        <div className="bg-card/50 backdrop-blur-sm border rounded-xl p-8 shadow-xl">
-          <SigninForm />
-
-          <div className="mt-6 text-center text-sm">
-            <span className="text-muted-foreground">Don't have an account? </span>
-            <Link href="/auth/signup" className="text-primary hover:underline font-medium">
-              Sign up
-            </Link>
+            <p className="mt-6 text-sm text-muted-foreground">
+              No account yet?{" "}
+              <Link href="/auth/signup" className="font-medium text-primary hover:underline">
+                Create one
+              </Link>
+            </p>
           </div>
         </div>
+      </div>
+
+      {/* The statement column. Hidden on a phone, where it would only push the
+          form down. */}
+      <div className="hidden flex-col justify-between border-l bg-muted/40 p-10 lg:flex">
+        <p className="max-w-[34ch] text-lg leading-snug text-foreground">
+          A claim is read from the receipt, routed by your rules, and settled in the currency it was
+          spent in.
+        </p>
+        <dl className="grid gap-4 text-sm">
+          {[
+            ["Receipts", "Read on the device, confirmed by you"],
+            ["Routing", "By amount and category, with an admin fallback"],
+            ["Currency", "Stored as spent, shown beside the company value"],
+          ].map(([term, detail]) => (
+            <div key={term} className="border-t pt-3">
+              <dt className="text-xs text-muted-foreground">{term}</dt>
+              <dd className="mt-0.5">{detail}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </div>
   )

@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation"
-import { getSession } from '@/lib/auth'
+import Link from "next/link"
+import { getSession } from "@/lib/auth"
 import { getUserByEmail, getApprovalRulesByCompany } from "@/lib/db"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
-import Link from "next/link"
 import { ApprovalRulesList } from "@/components/approval-rules-list"
 
 export default async function SettingsPage() {
@@ -23,29 +22,25 @@ export default async function SettingsPage() {
   const approvalRules = await getApprovalRulesByCompany(dbUser.company_id)
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground mt-2">Configure approval rules and company settings</p>
+    <div className="page">
+      <div className="page-head">
+        <div>
+          <h1>Approval rules</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Who approves a claim, based on its amount and category.
+          </p>
+        </div>
+        <Button asChild size="sm" className="gap-1.5">
+          <Link href="/dashboard/settings/rules/add">
+            <Plus className="size-4" />
+            Add rule
+          </Link>
+        </Button>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Approval Rules</CardTitle>
-            <CardDescription>Define who approves expenses based on amount and category</CardDescription>
-          </div>
-          <Link href="/dashboard/settings/rules/add">
-            <Button className="gap-2">
-              <Plus className="h-4 w-4" />
-              Add Rule
-            </Button>
-          </Link>
-        </CardHeader>
-        <CardContent>
-          <ApprovalRulesList rules={approvalRules} />
-        </CardContent>
-      </Card>
+      <div className="page-body mt-6">
+        <ApprovalRulesList rules={approvalRules} />
+      </div>
     </div>
   )
 }
