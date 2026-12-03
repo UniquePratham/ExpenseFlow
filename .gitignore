@@ -38,3 +38,6 @@ node_modules/
 # tesseract language data downloaded at runtime
 eng.traineddata
 
+
+# Local commit message scratch file
+.git-msg.txt
