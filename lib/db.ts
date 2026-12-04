@@ -48,6 +48,15 @@ async function ensureApprovalRequestsTable() {
     try {
       // Probe table existence
       await sql`SELECT 1 FROM approval_requests LIMIT 1`
+      // The routing columns were added after the table shipped. Add them
+      // idempotently so an existing database can report which rule matched.
+      try {
+        await sql`ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS matched_rule_id UUID`
+        await sql`ALTER TABLE approval_requests ADD COLUMN IF NOT EXISTS routing_fallback BOOLEAN NOT NULL DEFAULT false`
+      } catch (_alterErr) {
+        // A database that predates the columns and refuses the ALTER still
+        // works; the UI simply cannot name the rule.
+      }
       approvalRequestsEnsured = true
     } catch (_probeErr) {
       try {
@@ -61,6 +70,8 @@ async function ensureApprovalRequestsTable() {
           status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','cancelled')),
           approved_at TIMESTAMP WITH TIME ZONE,
           rejection_reason TEXT,
+          matched_rule_id UUID,
+          routing_fallback BOOLEAN NOT NULL DEFAULT false,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
           updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         )`
@@ -298,17 +309,32 @@ export async function createApprovalRule(data: {
   requires_manager_approval: boolean
   requires_admin_approval: boolean
   priority: number
+  name?: string | null
 }) {
   await ensureApprovalRulesExtended()
+
+  // `approval_rules.name` is NOT NULL, and the insert never supplied it, so
+  // every rule creation failed with a 23502 and the API returned
+  // `{ success: true, rule: null }` — a silent failure the UI reported as
+  // success. Derive a readable name from the rule's own conditions.
+  const derivedName =
+    (data.name && data.name.trim()) ||
+    [
+      data.category ? data.category.replace(/_/g, " ") : "All categories",
+      data.min_amount != null || data.max_amount != null
+        ? `${data.min_amount ?? 0} to ${data.max_amount ?? "unlimited"}`
+        : "any amount",
+    ].join(" · ")
+
   try {
     const result = await sql`
       INSERT INTO approval_rules (
-        company_id, rule_type, min_amount, max_amount, category,
+        company_id, name, rule_type, min_amount, max_amount, category,
         requires_manager_approval, requires_admin_approval, priority
       )
       VALUES (
-        ${data.company_id}, ${data.rule_type}, ${data.min_amount || null}, 
-        ${data.max_amount || null}, ${data.category || null},
+        ${data.company_id}, ${derivedName}, ${data.rule_type},
+        ${data.min_amount ?? null}, ${data.max_amount ?? null}, ${data.category || null},
         ${data.requires_manager_approval}, ${data.requires_admin_approval}, ${data.priority}
       )
       RETURNING *
@@ -328,11 +354,27 @@ export async function deleteApprovalRule(ruleId: string) {
 }
 
 // Helper function to determine approvers for an expense
+export interface RoutingDecision {
+  requiresManager: boolean
+  requiresAdmin: boolean
+  /** The rule that matched, or null when nothing did. */
+  matchedRule: {
+    id: string
+    rule_type: string
+    min_amount: string | null
+    max_amount: string | null
+    category: string | null
+    priority: number
+  } | null
+  /** True when no rule matched and the default routing was applied. */
+  usedFallback: boolean
+}
+
 export async function determineApprovers(
   companyId: string,
   amount: number,
   category: string,
-): Promise<{ requiresManager: boolean; requiresAdmin: boolean }> {
+): Promise<RoutingDecision> {
   const rules = await sql`
     SELECT * FROM approval_rules 
     WHERE company_id = ${companyId} AND is_active = true
@@ -341,6 +383,7 @@ export async function determineApprovers(
 
   let requiresManager = false
   let requiresAdmin = false
+  let matchedRule: RoutingDecision["matchedRule"] = null
 
   for (const rule of rules) {
     let matches = false
@@ -368,16 +411,27 @@ export async function determineApprovers(
     if (matches) {
       requiresManager = requiresManager || rule.requires_manager_approval
       requiresAdmin = requiresAdmin || rule.requires_admin_approval
+      matchedRule = {
+        id: rule.id,
+        rule_type: rule.rule_type,
+        min_amount: rule.min_amount ?? null,
+        max_amount: rule.max_amount ?? null,
+        category: rule.category ?? null,
+        priority: rule.priority ?? 0,
+      }
       break // Use first matching rule
     }
   }
 
-  // Default: require manager approval if no rules match
+  // Default: require manager approval if no rules match. This is the admin
+  // fallback the product promises, and it is reported as such rather than
+  // presented as a rule match.
+  const usedFallback = matchedRule === null
   if (!requiresManager && !requiresAdmin) {
     requiresManager = true
   }
 
-  return { requiresManager, requiresAdmin }
+  return { requiresManager, requiresAdmin, matchedRule, usedFallback }
 }
 
 // Helper function to create approval request
@@ -386,12 +440,19 @@ export async function createApprovalRequest(data: {
   approver_id: string
   approver_role: string
   level: number
+  matched_rule_id?: string | null
+  routing_fallback?: boolean
 }) {
   await ensureApprovalRequestsTable()
   try {
     const result = await sql`
-      INSERT INTO approval_requests (expense_id, approver_id, approver_role, level)
-      VALUES (${data.expense_id}, ${data.approver_id}, ${data.approver_role}, ${data.level})
+      INSERT INTO approval_requests (
+        expense_id, approver_id, approver_role, level, matched_rule_id, routing_fallback
+      )
+      VALUES (
+        ${data.expense_id}, ${data.approver_id}, ${data.approver_role}, ${data.level},
+        ${data.matched_rule_id ?? null}, ${data.routing_fallback ?? false}
+      )
       RETURNING *
     `
     return result[0]
@@ -420,11 +481,19 @@ export async function getPendingApprovalsForUser(userId: string) {
         e.receipt_url,
         e.created_at,
         u.name as employee_name,
-        u.email as employee_email
+        u.email as employee_email,
+        ar.matched_rule_id,
+        ar.routing_fallback,
+        r.rule_type as matched_rule_type,
+        r.min_amount as matched_rule_min,
+        r.max_amount as matched_rule_max,
+        r.category as matched_rule_category,
+        r.priority as matched_rule_priority
       FROM approval_requests ar
       JOIN expenses e ON ar.expense_id = e.id
       JOIN users u ON e.employee_id = u.id
       LEFT JOIN expense_categories ec ON e.category_id = ec.id
+      LEFT JOIN approval_rules r ON ar.matched_rule_id = r.id
       WHERE ar.approver_id = ${userId} 
       AND ar.status = 'pending'
       AND e.status = 'pending'

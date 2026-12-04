@@ -34,30 +34,22 @@ export function SignupForm() {
       if (!response.ok) {
         toast({
           variant: "destructive",
-          title: "Sign Up Failed",
-          description: data.error || "Failed to create account. Please try again.",
+          title: "Could not create the account",
+          description: data.error || "That email may already be in use.",
         })
         setLoading(false)
         return
       }
 
-      toast({
-        variant: "success" as any,
-        title: "Account Created!",
-        description: "Welcome to ExpenseFlow. Redirecting to setup...",
-      })
-
-      // Redirect to onboarding
-      setTimeout(() => {
-        router.push("/onboarding")
-        router.refresh()
-      }, 1000)
+      // The redirect is the confirmation. A toast that says "redirecting" while
+      // the page is already changing is read twice and helps nobody.
+      router.push("/onboarding")
+      router.refresh()
     } catch (error) {
-      console.error("Signup error:", error)
       toast({
         variant: "destructive",
-        title: "Error",
-        description: "An unexpected error occurred. Please try again.",
+        title: "Could not reach the server",
+        description: "Check your connection and try again.",
       })
       setLoading(false)
     }
@@ -69,7 +61,9 @@ export function SignupForm() {
         <Label htmlFor="name">Full Name</Label>
         <Input
           id="name"
+          name="name"
           type="text"
+          autoComplete="name"
           placeholder="John Doe"
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -82,7 +76,10 @@ export function SignupForm() {
         <Label htmlFor="email">Email</Label>
         <Input
           id="email"
+          name="email"
           type="email"
+          autoComplete="email"
+          spellCheck={false}
           placeholder="you@example.com"
           value={formData.email}
           onChange={(e) => setFormData({ ...formData, email: e.target.value })}

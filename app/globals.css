@@ -3,6 +3,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* `color-scheme` is what makes the browser paint native scrollbars, form
+ * controls and the caret in the right theme. Without it a dark page keeps a
+ * white scrollbar and white date pickers. */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
 /* ── ExpenseFlow identity ─────────────────────────────────────────────────
  *
  * An editorial personal-finance workspace: a warm paper ground, ink that reads
@@ -174,6 +184,21 @@
   }
   h3 {
     @apply text-base font-semibold;
+  }
+
+  /* `tw-animate-css` ships entrance and exit animations for every Radix
+     primitive. A user who has asked the system for less motion should not get
+     a dialog that scales in, so the durations collapse to nothing while the
+     state change itself still happens. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

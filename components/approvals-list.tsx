@@ -33,6 +33,60 @@ interface Approval {
   employee_name: string
   employee_email: string
   created_at: string
+  matched_rule_id: string | null
+  routing_fallback: boolean
+  matched_rule_type: string | null
+  matched_rule_min: string | null
+  matched_rule_max: string | null
+  matched_rule_category: string | null
+  matched_rule_priority: number | null
+}
+
+/**
+ * Why this claim reached this approver.
+ *
+ * The product promises an admin fallback when no rule matches. Presenting that
+ * fallback as a rule match would be a lie, so the two are stated differently.
+ */
+function RoutingNote({ approval }: { approval: Approval }) {
+  if (approval.routing_fallback || !approval.matched_rule_id) {
+    return (
+      <div>
+        <p className="text-xs text-muted-foreground">Why it reached you</p>
+        <p className="mt-1 text-sm">
+          No approval rule matched, so it fell back to an administrator.
+        </p>
+      </div>
+    )
+  }
+
+  const bounds = [
+    approval.matched_rule_min ? `from ${formatMoney(approval.matched_rule_min)}` : null,
+    approval.matched_rule_max ? `up to ${formatMoney(approval.matched_rule_max)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" ")
+
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">Why it reached you</p>
+      <p className="mt-1 text-sm">
+        Matched the{" "}
+        <span className="font-medium">
+          {(approval.matched_rule_type || "rule").replace(/_/g, " ")}
+        </span>{" "}
+        rule
+        {approval.matched_rule_category
+          ? ` for ${approval.matched_rule_category.replace(/_/g, " ")}`
+          : ""}
+        {bounds ? `, ${bounds}` : ""}
+        {approval.matched_rule_priority != null
+          ? ` (priority ${approval.matched_rule_priority})`
+          : ""}
+        .
+      </p>
+    </div>
+  )
 }
 
 /**
@@ -226,6 +280,8 @@ export function ApprovalsList({
                   </p>
                 </div>
               </div>
+
+              <RoutingNote approval={detail} />
 
               {detail.notes && (
                 <div>

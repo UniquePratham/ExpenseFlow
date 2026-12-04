@@ -8,9 +8,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <ThemeProvider
             attribute="class"
-            defaultTheme="light"
+            defaultTheme="system"
             enableSystem={true}
-            disableTransitionOnChange={false}
+            // A theme change should not animate every colour on the page: the
+            // transition makes the switch feel like a glitch rather than a
+            // setting. `disableTransitionOnChange` suppresses it for the frame.
+            disableTransitionOnChange
         >
             {children}
             <Toaster />

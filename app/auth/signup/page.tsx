@@ -46,22 +46,24 @@ export default async function SignUpPage() {
         </div>
       </div>
 
-      <div className="hidden flex-col justify-between border-l bg-muted/40 p-10 lg:flex">
-        <p className="max-w-[34ch] text-lg leading-snug text-foreground">
-          One workspace, one set of approval rules, and every claim accounted for.
-        </p>
-        <dl className="grid gap-4 text-sm">
-          {[
-            ["Set up once", "Company, currency and country, then invite the team"],
-            ["Rules, not guesswork", "Each claim names the approver it went to"],
-            ["Nothing hidden", "A rejected claim carries the reason it was rejected"],
-          ].map(([term, detail]) => (
-            <div key={term} className="border-t pt-3">
-              <dt className="text-xs text-muted-foreground">{term}</dt>
-              <dd className="mt-0.5">{detail}</dd>
-            </div>
-          ))}
-        </dl>
+      <div className="hidden flex-col justify-center border-l bg-muted/40 p-10 lg:flex">
+        <div className="max-w-[38ch]">
+          <p className="text-lg leading-snug text-foreground">
+            One workspace, one set of approval rules, and every claim accounted for.
+          </p>
+          <dl className="mt-10 grid gap-4 text-sm">
+            {[
+              ["Set up once", "Company, currency and country, then invite the team"],
+              ["Rules, not guesswork", "Each claim names the approver it went to"],
+              ["Nothing hidden", "A rejected claim carries the reason it was rejected"],
+            ].map(([term, detail]) => (
+              <div key={term} className="border-t pt-3">
+                <dt className="text-xs text-muted-foreground">{term}</dt>
+                <dd className="mt-0.5">{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </div>
   )

@@ -9,8 +9,9 @@ import "./globals.css"
 import { Suspense } from "react"
 
 export const metadata: Metadata = {
-  title: "ExpenseFlow - Smart Expense Management",
-  description: "Streamline your expense reimbursement process with intelligent approval workflows",
+  title: "ExpenseFlow — expense claims and approvals",
+  description:
+    "Photograph a receipt, confirm what was read, and the claim routes to the approver your rules name. Multi-currency, with an admin fallback.",
   icons: {
     icon: [
       { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
@@ -35,6 +36,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Matches the page ground in each theme, so a phone's browser chrome
+            does not sit as a white band above a dark page. */}
+        <meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#171d19" media="(prefers-color-scheme: dark)" />
+      </head>
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable}`}>
         <Suspense fallback={<LoadingScreen />}>
           <Providers>{children}</Providers>

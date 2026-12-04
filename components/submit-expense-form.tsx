@@ -77,6 +77,17 @@ interface SubmitExpenseFormProps {
   companyCurrency?: string
 }
 
+/** Marks a value the receipt scan filled and the user has not edited. */
+function ReadFromReceipt({ show }: { show: boolean }) {
+  if (!show) return null
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 text-[11px] font-normal text-muted-foreground">
+      <Scan className="size-3" />
+      read from receipt
+    </span>
+  )
+}
+
 export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: SubmitExpenseFormProps) {
   const router = useRouter()
   const { toast } = useToast()
@@ -91,6 +102,10 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
     currency: string | null
   } | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
+  // Which fields the last scan filled. A value the machine read and the user
+  // has not touched is marked, so nobody submits an uncertain extraction
+  // believing they typed it.
+  const [fromScan, setFromScan] = useState<Record<string, boolean>>({})
 
   const [formData, setFormData] = useState({
     description: "",
@@ -173,16 +188,32 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
 
       // Only overwrite a field the user has not already typed into, so a scan
       // never silently discards their input.
-      setFormData((prev) => ({
-        ...prev,
-        description: prev.description || data.description || prev.description,
-        amount: prev.amount || (data.amount != null ? String(data.amount) : prev.amount),
-        category: prev.category || data.category || prev.category,
-        currencyCode: data.currency && CURRENCIES.some((c) => c.value === data.currency)
-          ? data.currency
-          : prev.currencyCode,
-        expenseDate: data.date || prev.expenseDate,
-      }))
+      const filled: Record<string, boolean> = {}
+      setFormData((prev) => {
+        const next = { ...prev }
+        if (!prev.description && data.description) {
+          next.description = data.description
+          filled.description = true
+        }
+        if (!prev.amount && data.amount != null) {
+          next.amount = String(data.amount)
+          filled.amount = true
+        }
+        if (!prev.category && data.category) {
+          next.category = data.category
+          filled.category = true
+        }
+        if (data.currency && CURRENCIES.some((c) => c.value === data.currency)) {
+          next.currencyCode = data.currency
+          filled.currencyCode = true
+        }
+        if (data.date) {
+          next.expenseDate = data.date
+          filled.expenseDate = true
+        }
+        return next
+      })
+      setFromScan(filled)
 
       setScanResult({
         confidence: data.confidence ?? 0,
@@ -261,32 +292,47 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-2">
-        <Label htmlFor="description">Description</Label>
+        <Label htmlFor="description">
+          Description
+          <ReadFromReceipt show={!!fromScan.description} />
+        </Label>
         <Textarea
           id="description"
           placeholder="What was this for?"
           value={formData.description}
-          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          onChange={(e) => {
+            setFormData({ ...formData, description: e.target.value })
+            setFromScan((prev) => ({ ...prev, description: false }))
+          }}
           required
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="amount">Amount</Label>
+          <Label htmlFor="amount">
+            Amount
+            <ReadFromReceipt show={!!fromScan.amount} />
+          </Label>
           <Input
             id="amount"
             type="number"
             step="0.01"
             placeholder="0.00"
             value={formData.amount}
-            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+            onChange={(e) => {
+              setFormData({ ...formData, amount: e.target.value })
+              setFromScan((prev) => ({ ...prev, amount: false }))
+            }}
             required
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="currency">Currency</Label>
+          <Label htmlFor="currency">
+            Currency
+            <ReadFromReceipt show={!!fromScan.currencyCode} />
+          </Label>
           <Select value={formData.currencyCode} onValueChange={(value) => setFormData({ ...formData, currencyCode: value })}>
             <SelectTrigger id="currency">
               <SelectValue />
@@ -304,7 +350,10 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="category">Category</Label>
+          <Label htmlFor="category">
+            Category
+            <ReadFromReceipt show={!!fromScan.category} />
+          </Label>
           <Select value={formData.category} onValueChange={(value) => setFormData({ ...formData, category: value })}>
             <SelectTrigger id="category">
               <SelectValue placeholder="Choose a category" />
@@ -320,7 +369,10 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="date">Date</Label>
+          <Label htmlFor="date">
+            Date
+            <ReadFromReceipt show={!!fromScan.expenseDate} />
+          </Label>
           <Input
             id="date"
             type="date"
@@ -338,7 +390,8 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
             Receipt
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            JPG, PNG, GIF or WebP, up to 5 MB. Scanning runs on your device.
+            JPG, PNG, GIF or WebP, up to 5 MB. The text is read by this app's own OCR, not sent to
+            a third-party service.
           </p>
         </div>
         <div className="mt-4 space-y-4">
@@ -376,7 +429,7 @@ export function SubmitExpenseForm({ employeeId, companyId, companyCurrency }: Su
                     )}
                   </Button>
                   <p className="text-sm text-muted-foreground mt-2">
-                    Reads the receipt on the server and fills in the fields below.
+                    Reads the receipt and fills in the fields below. You confirm each one.
                   </p>
                 </div>
               </div>

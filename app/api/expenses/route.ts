@@ -186,7 +186,8 @@ export async function POST(request: NextRequest) {
       receipt_url: receiptUrl,
     })
 
-    const { requiresManager, requiresAdmin } = await determineApprovers(companyId, amountInCompanyCurrency, categoryId)
+    const routing = await determineApprovers(companyId, amountInCompanyCurrency, categoryId)
+    const { requiresManager, requiresAdmin } = routing
 
     const employee = await getUserById(employeeId)
     let level = 1
@@ -222,6 +223,8 @@ export async function POST(request: NextRequest) {
           approver_id: approverId,
           approver_role: approverId === employee.manager_id ? "manager" : "admin",
           level: level++,
+          matched_rule_id: routing.matchedRule?.id ?? null,
+          routing_fallback: routing.usedFallback,
         })
         createdApprovers.add(approverId)
       }
@@ -243,6 +246,8 @@ export async function POST(request: NextRequest) {
           approver_id: adminId,
           approver_role: "admin",
           level: level++,
+          matched_rule_id: routing.matchedRule?.id ?? null,
+          routing_fallback: routing.usedFallback,
         })
         createdApprovers.add(adminId)
       }

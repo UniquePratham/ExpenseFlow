@@ -49,6 +49,12 @@ export async function POST(request: NextRequest) {
       priority,
     })
 
+    // A null rule means the insert failed. Reporting `success: true` here made
+    // the UI show a rule that was never written.
+    if (!rule) {
+      return NextResponse.json({ error: "The rule could not be saved." }, { status: 500 })
+    }
+
     return NextResponse.json({ success: true, rule })
   } catch (error) {
     console.error("Error creating approval rule:", error)

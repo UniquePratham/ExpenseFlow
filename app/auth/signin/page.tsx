@@ -47,24 +47,28 @@ export default async function SignInPage() {
       </div>
 
       {/* The statement column. Hidden on a phone, where it would only push the
-          form down. */}
-      <div className="hidden flex-col justify-between border-l bg-muted/40 p-10 lg:flex">
-        <p className="max-w-[34ch] text-lg leading-snug text-foreground">
-          A claim is read from the receipt, routed by your rules, and settled in the currency it was
-          spent in.
-        </p>
-        <dl className="grid gap-4 text-sm">
-          {[
-            ["Receipts", "Read on the device, confirmed by you"],
-            ["Routing", "By amount and category, with an admin fallback"],
-            ["Currency", "Stored as spent, shown beside the company value"],
-          ].map(([term, detail]) => (
-            <div key={term} className="border-t pt-3">
-              <dt className="text-xs text-muted-foreground">{term}</dt>
-              <dd className="mt-0.5">{detail}</dd>
-            </div>
-          ))}
-        </dl>
+          form down. The statement and the facts are one block, vertically
+          centred: `justify-between` on two children pinned them to opposite
+          edges and left a dead band between them. */}
+      <div className="hidden flex-col justify-center border-l bg-muted/40 p-10 lg:flex">
+        <div className="max-w-[38ch]">
+          <p className="text-lg leading-snug text-foreground">
+            A claim is read from the receipt, routed by your rules, and settled in the currency it
+            was spent in.
+          </p>
+          <dl className="mt-10 grid gap-4 text-sm">
+            {[
+              ["Receipts", "Read by our own OCR, confirmed by you"],
+              ["Routing", "By amount and category, with an admin fallback"],
+              ["Currency", "Stored as spent, shown beside the company value"],
+            ].map(([term, detail]) => (
+              <div key={term} className="border-t pt-3">
+                <dt className="text-xs text-muted-foreground">{term}</dt>
+                <dd className="mt-0.5">{detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </div>
   )

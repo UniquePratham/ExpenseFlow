@@ -62,7 +62,7 @@ export default function HomePage() {
 
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
               {[
-                "Receipts read on your device",
+                "Receipts read by our own OCR",
                 "Multi-currency claims",
                 "Approval rules by amount and category",
               ].map((item) => (
@@ -129,7 +129,7 @@ export default function HomePage() {
                 {
                   icon: ScanLine,
                   title: "Reads the receipt",
-                  body: "The amount, date and merchant are extracted from the image on the device. You confirm them before anything is submitted.",
+                  body: "The amount, date and merchant are extracted from the image by our own OCR, with no third-party service. You confirm them before anything is submitted.",
                 },
                 {
                   icon: GitBranch,
@@ -170,7 +170,7 @@ export default function HomePage() {
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-xs text-muted-foreground">
           <span>ExpenseFlow</span>
-          <span>Receipts are processed on your device. Claims are visible only to your workspace.</span>
+          <span>Receipts are read by our own OCR, never a third-party service. Claims are visible only to your workspace.</span>
         </div>
       </footer>
     </div>

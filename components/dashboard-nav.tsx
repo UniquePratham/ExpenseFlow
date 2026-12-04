@@ -171,8 +171,12 @@ export function DashboardNav({ user, company }: DashboardNavProps) {
       </aside>
 
       {mobileMenuOpen && (
+        // A presentation layer that closes the drawer on a click outside it.
+        // The drawer has its own labelled close button, so a keyboard user has
+        // a real control for the same action.
         <div
           className="fixed inset-0 z-30 bg-background/70 backdrop-blur-sm lg:hidden"
+          role="presentation"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}

@@ -111,7 +111,7 @@ export default async function DashboardPage() {
           <Button asChild size="sm" className="gap-1.5">
             <Link href="/dashboard/expenses/submit">
               <Plus className="size-4" />
-              Submit
+              Submit a claim
             </Link>
           </Button>
         </div>

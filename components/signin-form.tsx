@@ -33,30 +33,23 @@ export function SigninForm() {
             if (!response.ok) {
                 toast({
                     variant: "destructive",
-                    title: "Sign In Failed",
-                    description: data.error || "Invalid email or password. Please try again.",
+                    title: "Could not sign in",
+                    description: data.error || "That email and password do not match an account.",
                 })
                 setLoading(false)
                 return
             }
 
-            toast({
-                variant: "success" as any,
-                title: "Welcome Back!",
-                description: "Signing you in...",
-            })
-
-            // Redirect to dashboard
-            setTimeout(() => {
-                router.push("/dashboard")
-                router.refresh()
-            }, 1000)
+            // No success toast: the redirect is the confirmation, and a toast
+            // that says "signing you in" while the page is already changing is
+            // noise the user has to read twice.
+            router.push("/dashboard")
+            router.refresh()
         } catch (error) {
-            console.error("Signin error:", error)
             toast({
                 variant: "destructive",
-                title: "Error",
-                description: "An unexpected error occurred. Please try again.",
+                title: "Could not reach the server",
+                description: "Check your connection and try again.",
             })
             setLoading(false)
         }
@@ -68,7 +61,10 @@ export function SigninForm() {
                 <Label htmlFor="email">Email</Label>
                 <Input
                     id="email"
+                    name="email"
                     type="email"
+                    autoComplete="email"
+                    spellCheck={false}
                     placeholder="you@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -81,7 +77,9 @@ export function SigninForm() {
                 <Label htmlFor="password">Password</Label>
                 <Input
                     id="password"
+                    name="password"
                     type="password"
+                    autoComplete="current-password"
                     placeholder="••••••••"
                     value={formData.password}
                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
